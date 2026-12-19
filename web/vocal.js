@@ -8,6 +8,12 @@ const vocal=(()=>{
   let notes=[],signature='',worker,source,sr,analysis,revision=0,dirty=false;
   let elapsed=0,windowStart=0,zoom=9,index=0,wet=false,ready=false;
   let playback,animation,viewLen=9,live=-1,playBuffer;
+  let transcript,recognizing=false,alignmentHint='';
+  let beforeDemo;
+  const localStudio=location.protocol==='http:'&&location.hostname==='127.0.0.1';
+  $('vAuto').disabled=!localStudio;
+  $('vAuto').checked=localStudio;
+  if(!localStudio)$('vAutoLabel').textContent='自动识别新歌词请从 Start.cmd 启动';
   const length=()=>source?source.length/sr:0;
   const status=(text,error=false)=>{
     $('vState').classList.toggle('error',error);
@@ -17,7 +23,7 @@ const vocal=(()=>{
     $('vDownload').disabled=$('vWet').disabled=!ready||dirty;
     $('vSeek').disabled=$('vPlay').disabled=!source;
     $('vAlign').disabled=!source;
-    $('vMatch').disabled=!source;
+    $('vMatch').disabled=!source||recognizing;
     $('vListen').disabled=$('vApply').disabled=!ready||dirty;
   }
   function pause(){
@@ -25,6 +31,7 @@ const vocal=(()=>{
     cancelAnimationFrame(animation);$('vPlay').textContent='▶';
   }
   function clearAnalysis(){
+    transcript=null;recognizing=false;alignmentHint='';
     worker?.terminate();worker=null;pause();analysis=null;playBuffer=null;ready=false;wet=false;dirty=false;
     $('vWelcome').hidden=!!source;$('vEdit').hidden=true;$('vList').replaceChildren();
     $('vStats').textContent=source?'正在处理…':'等待录音';
@@ -48,7 +55,7 @@ const vocal=(()=>{
     }));
     const sig=JSON.stringify(notes);
     if(signature===sig){redraw();return}
-    signature=sig;
+    signature=sig;beforeDemo=null;
     const list=notes.map((n,i)=>[i,tickText(n)]);
     const first=Math.max(0,notes.findIndex(n=>n.word));
     const last=notes.findLastIndex(n=>n.word);
@@ -60,7 +67,7 @@ const vocal=(()=>{
     $('vWarp').checked=matches?saved.elastic:true;
     $('vBegin').value=matches?saved.begin:'';
     $('vEnd').value=matches?saved.end:'';
-    $('vStrength').value=matches?saved.strength:75;
+    $('vStrength').value=matches?saved.strength:70;
     $('vPct').textContent=$('vStrength').value+'%';
     source=null;clearAnalysis();
     $('vTrack').textContent=score.title+'　·　'+notes.length+' 个演唱参考音';
@@ -121,7 +128,7 @@ const vocal=(()=>{
       $('vInfo').textContent=marked.length?
         '普通话歌词对齐 · '+marked.filter(n=>n.match==='exact').length+' / '+marked.length+
         ' 字相符。星号表示识别字不同或缺失，保留谱上原词。伴奏过门不修音。':
-        '按音高与节奏对齐。点击歌词定位，“待核对”的音保留原声。';
+        alignmentHint+'按音高与节奏对齐。点击歌词定位，“待核对”的音保留原声。';
       const diff=arr=>arr.length?Math.round(dsp.median(arr.map(Math.abs)))+' ¢':'—';
       $('vStats').textContent='音高偏差中位数　'+diff(changed.map(n=>n.cents))+' → '+diff(changed.map(n=>n.after).filter(Number.isFinite));
       const shift=r.notes[0].key-selected[0].key;
@@ -135,7 +142,7 @@ const vocal=(()=>{
     worker.postMessage(task);
   }
 
-  async function decode(buffer,name,ranges=null,stale=false){
+  async function decode(buffer,name,ranges=null,stale=false,imported=false){
     const token=++revision;
     pause();status('正在解码音频…');
     try{
@@ -159,7 +166,14 @@ const vocal=(()=>{
         status('请确认演唱范围，再重新对齐录音。',true);
         return;
       }
-      run(ranges);
+      const selected=notes.slice(+$('vFirst').value,+$('vLast').value+1);
+      const mandarin=selected.some(n=>/\p{Script=Han}/u.test(n.word));
+      if(imported&&mandarin&&$('vAuto').checked){
+        matchLyrics(true);
+      }else{
+        if(imported&&mandarin&&!localStudio)alignmentHint='离线页面未识别新歌词，请从 Start.cmd 启动。';
+        run(ranges);
+      }
     }catch(e){if(token===revision)status('无法导入，建议使用单人干声 WAV。'+e.message,true)}
   }
   async function load(file){
@@ -169,8 +183,11 @@ const vocal=(()=>{
     const token=++revision;
     const buf=await file.arrayBuffer();
     if(token===revision){
-      $('vBegin').value=$('vEnd').value='';
-      decode(buf,file.name);
+      if(beforeDemo){
+        for(const [id,value] of Object.entries(beforeDemo))$(id).value=value;
+        beforeDemo=null;
+      }
+      decode(buf,file.name,null,false,true);
     }
   }
   $('vImport').onclick=()=>$('vFile').click();
@@ -181,11 +198,13 @@ const vocal=(()=>{
     const start=Math.max(0,notes.findIndex(n=>n.word));
     const segment=notes.slice(start,start+18).filter(n=>n.end-notes[start].start<45);
     if(!segment.length)return status('演唱范围过长，无法生成示例',true);
+    beforeDemo??=Object.fromEntries(['vFirst','vLast','vShift','vBegin','vEnd'].map(id=>[id,$(id).value]));
     $('vFirst').value=start;$('vLast').value=start+segment.length-1;
     $('vShift').value='auto';$('vBegin').value=$('vEnd').value='';$('vWarp').checked=true;
     decode(dsp.wav(dsp.demo(segment),32000),'合成示例 · 带音高偏差的旋律');
   };
   function requireAlign(){
+    beforeDemo=null;
     if(!source)return;
     revision++;pause();dirty=true;switchMix(false);enable();
     status('演唱设置已修改，请重新对齐后试听。');
@@ -197,22 +216,34 @@ const vocal=(()=>{
     requireAlign();
   };
   for(const id of ['vFirst','vLast','vBegin','vEnd','vShift','vWarp'])$(id).onchange=requireAlign;
-  $('vAlign').onclick=()=>run();
-  $('vMatch').onclick=async()=>{
-    if(location.protocol==='file:')return status('识别新歌词请从 Start.cmd 启动，离线工程可以直接试听已保存的对齐结果。',true);
+  $('vAlign').onclick=()=>{alignmentHint='';run()};
+  async function matchLyrics(automatic){
+    if(!localStudio)return status('识别新歌词请从 Start.cmd 启动，离线工程可以直接试听已保存的对齐结果。',true);
+    if(transcript)return run(null,transcript);
     pause();
     const id=++revision;
-    $('vMatch').disabled=true;
+    const pcm=source;
+    recognizing=true;enable();
+    if(automatic)$('vStats').textContent='正在本机识别普通话歌词…';
     status('正在本机识别普通话，录音不会发往外部服务…');
     try{
       const response=await fetch('/lyrics',{method:'POST',body:source,
         headers:{'X-Sim2MIDI':'1','X-Sample-Rate':String(sr)}});
       if(!response.ok)throw Error(await response.text());
       const words=await response.json();
+      if(pcm===source)transcript=words;
       if(id===revision)run(null,words);
-    }catch(err){if(id===revision)status(err.message,true)}
-    finally{enable()}
-  };
+    }catch(err){
+      if(id!==revision)return;
+      if(automatic){
+        alignmentHint='普通话识别不可用（'+err.message+'），已改为';
+        run();
+      }else status(err.message,true);
+    }finally{
+      if(pcm===source){recognizing=false;enable()}
+    }
+  }
+  $('vMatch').onclick=()=>matchLyrics(false);
   $('vStrength').oninput=()=>$('vPct').textContent=$('vStrength').value+'%';
   $('vStrength').onchange=()=>{if(analysis&&!dirty)run(analysis.notes)};
   $('vDownload').onclick=()=>saveFile('-修音.wav',dsp.wav(analysis.samples,sr),'audio/wav');
@@ -259,8 +290,7 @@ const vocal=(()=>{
   }
   function listen(from,to=length()){
     pause();if(!source)return;
-    if(!ctx)ctx=new AudioContext();
-    ctx.resume();
+    resumeAudio();
     elapsed=from>=to-.001?0:from;
     const start=elapsed,at=ctx.currentTime,pcm=wet&&analysis?analysis.samples:source;
     if(playBuffer?.pcm!==pcm){

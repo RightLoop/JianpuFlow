@@ -7,7 +7,12 @@ goto run
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0setup.ps1"
 if errorlevel 1 goto failed
 :run
+if /i "%~x1"==".sim2midi" goto project
 ".venv\Scripts\python.exe" studio.py
+goto done
+:project
+".venv\Scripts\python.exe" studio.py --project "%~f1"
+:done
 if not errorlevel 1 exit /b
 :failed
 pause

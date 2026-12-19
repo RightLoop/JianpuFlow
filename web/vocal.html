@@ -36,7 +36,7 @@
             <button id="vApply" class="green">应用到此音</button>
           </div>
         </div>
-        <p class="v-hint" id="vInfo">点击歌词定位。“待核对”的音保留原声。默认按音高和节奏估算时间。</p>
+        <p class="v-hint" id="vInfo">点击歌词定位。“待核对”的音保留原声。</p>
       </div>
     </div>
     <div class="v-panel v-settings">
@@ -49,12 +49,13 @@
         <label>录音终点（秒）<input id="vEnd" type="number" min="0" step=".01" placeholder="自动"></label>
       </div>
       <label>演唱移调<select id="vShift"></select></label>
+      <label class="tick"><input type="checkbox" id="vAuto" checked> <span id="vAutoLabel">导入时自动识别普通话歌词</span></label>
       <label class="tick"><input type="checkbox" id="vWarp" checked> 跟随实际演唱速度</label>
       <button id="vAlign" class="outline" disabled>按音高与节奏对齐</button>
       <button id="vMatch" class="green" disabled>识别普通话歌词并对齐</button>
       <hr>
-      <div class="v-head"><strong>修音强度</strong><div class="space"></div><b id="vPct">75%</b></div>
-      <input type="range" id="vStrength" aria-label="修音强度" value="75" min="0" max="100">
+      <div class="v-head"><strong>修音强度</strong><div class="space"></div><b id="vPct">70%</b></div>
+      <input type="range" id="vStrength" aria-label="修音强度" value="70" min="0" max="100">
       <div class="v-head dim">原声<div class="space"></div>贴近目标</div>
       <button id="vDownload" class="green" disabled>导出修音 WAV</button>
       <p class="v-hint" id="vState" role="status">只唱了一段？请先选好首尾音。保存工程会包含导入的录音。</p>

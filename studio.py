@@ -110,11 +110,16 @@ class Studio(BaseHTTPRequestHandler):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument('folder',nargs='?',type=Path)
+    ap.add_argument('--project',type=Path,help='Open a saved .sim2midi project on the local server')
     ap.add_argument('--output',type=Path)
     ap.add_argument('--no-browser',action='store_true')
     ap.add_argument('--port',type=int,default=0)
     args=ap.parse_args()
     score=None
+    if args.project:
+        if args.folder or args.output or args.project.suffix.lower()!='.sim2midi':
+            ap.error('请单独指定一个 .sim2midi 工程')
+        score=json.loads(args.project.read_text(encoding='utf-8-sig'))
     if args.folder:
         paths=[p for p in args.folder.iterdir() if p.suffix.lower() in ('.png','.jpg','.jpeg')]
         paths.sort(key=lambda p:[int(t) if t.isdigit() else t.lower() for t in re.split(r'(\d+)',p.name)])

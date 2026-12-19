@@ -38,3 +38,23 @@ test('refuses unrelated text and mismatched starting selection',()=>{
   assert.throws(()=>match(score('甲乙丙'),words('丁戊己')),/歌词匹配较少/);
   assert.throws(()=>align(dsp,new Float32Array(500),score(' 甲乙'),{words:words('甲乙')}),/起始音/);
 });
+test('late recognition of a short syllable does not steal the following vowel',()=>{
+  const notes=score('甲乙丙');
+  notes[1].key=69;
+  const f=new Float32Array(180).fill(64);
+  f.fill(0,46,49);f.fill(69,49,68);f.fill(0,68,71);
+  const observed=[.01,.4,.81].map((time,i)=>({word:notes[i].word,time}));
+  const {ranges}=align(dsp,f,notes,{words:observed,shift:0,begin:.06,end:1.6});
+  assert.ok(ranges[1].end<.79);
+  assert.equal(dsp.measure(f,ranges[1]).cents,0);
+  assert.ok(ranges.every((n,i)=>n.start>=(ranges[i-1]?.end??.06)-1e-6&&n.end>n.start&&n.end<=1.6));
+});
+test('sustain into an instrumental gap ends at the first break in voicing',()=>{
+  const f=new Float32Array(900).fill(64);
+  f.fill(0,350,600);
+  const observed=words('甲乙');observed[1].time=6;
+  const {ranges}=align(dsp,f,score('甲    乙'),{words:observed});
+  assert.equal(ranges[0].end,3.5);
+  assert.equal(ranges[1].start,3.5);
+  assert.ok(ranges.slice(1,5).every(n=>n.bypass));
+});

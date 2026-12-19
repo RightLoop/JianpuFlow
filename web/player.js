@@ -16,13 +16,16 @@ function sound(e,when,duration){
   gain.gain.linearRampToValueAtTime(0,when+duration+.06);
   o.connect(gain);gain.connect(bus);o.start(when);o.stop(when+duration+.07);
 }
+function resumeAudio(){
+  if(!ctx||ctx.state==='closed')ctx=new AudioContext();
+  ctx.resume();
+}
 function play(){
   if(playing){stop();return}
-  if(!ctx){
-    ctx=new AudioContext();
-    ctx.wave=ctx.createPeriodicWave(new Float32Array(7),Float32Array.from([0,1,.39,.16,.105,.055,.027]));
-  }
-  ctx.resume();bus=ctx.createGain();bus.connect(ctx.destination);
+  resumeAudio();
+  // Vocal playback may already have created the shared context without a synth.
+  ctx.wave??=ctx.createPeriodicWave(new Float32Array(7),Float32Array.from([0,1,.39,.16,.105,.055,.027]));
+  bus=ctx.createGain();bus.connect(ctx.destination);
   const mode=$('mode').value,span=barTicks(score),end=looping?(pos[0]+1)*span:data.length;
   if(looping) time=pos[0]*span;
   if(time>=end) time=0;
@@ -62,7 +65,11 @@ function play(){
   }
   lastMark=null;step();
 }
-$('play').onclick=play;$('reset').onclick=()=>select([0,0,0],true);
+$('play').onclick=play;
+$('reset').onclick=()=>{
+  looping=false;$('loop').classList.remove('on');
+  select([0,0,0],true);
+};
 $('mode').onchange=()=>{if(playing){stop();play()}};
 $('loop').onclick=()=>{stop();looping=!looping;$('loop').classList.toggle('on',looping)};
 $('progress').oninput=e=>{stop();time=+e.target.value;clock()};
