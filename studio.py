@@ -26,6 +26,7 @@ def document(score):
     return (read('index.html').replace('/*CSS*/',read('style.css')+'\n'+read('vocal.css'))
             .replace('<!--VOCAL-->',read('vocal.html'))
             .replace('/*DSP*/',read('dsp.js'))
+            .replace('/*MATCH*/',read('matching.js'))
             .replace('/*WORKER*/',read('worker.js'))
             .replace('/*CORE*/',read('score.js'))
             .replace('/*APP*/',read('app.js')+'\n'+read('vocal.js')+'\n'+read('player.js'))
@@ -59,7 +60,7 @@ class Studio(BaseHTTPRequestHandler):
         self.answer(200,self.server.home,'text/html')
 
     def do_POST(self):
-        if (not self.local() or self.path!='/recognize'
+        if (not self.local() or self.path not in ('/recognize','/lyrics')
                 or self.headers.get('X-Sim2MIDI')!='1'
                 or self.headers.get('Origin')!='http://'+self.headers['Host']):
             return self.answer(403,'仅允许本机页面访问')
@@ -67,6 +68,17 @@ class Studio(BaseHTTPRequestHandler):
             return self.answer(409,'正在识别，请稍后再试')
         try:
             size=int(self.headers.get('Content-Length',0))
+            if self.path=='/lyrics':
+                import numpy as np
+                from lyrics import transcribe
+                rate=int(self.headers.get('X-Sample-Rate','0'))
+                if not 8000<=rate<=96000 or size%4 or not 0<size<=rate*4*600:
+                    return self.answer(413,'请使用 10 分钟以内的录音')
+                pcm=np.frombuffer(self.rfile.read(size),dtype='<f4')
+                if not np.isfinite(pcm).all():
+                    return self.answer(400,'无效的音频采样')
+                words=transcribe(pcm,rate)
+                return self.answer(200,json.dumps(words),'application/json')
             if not 0<size<50*1024**2:
                 return self.answer(413,'图片合计需小于 50 MB')
             prefix=('Content-Type: '+self.headers.get('Content-Type','')+'\r\n\r\n').encode()
@@ -90,7 +102,7 @@ class Studio(BaseHTTPRequestHandler):
             self.answer(400,str(err))
         except Exception as err:
             print(err)
-            self.answer(500,'无法识别，请检查图片或尝试分批导入')
+            self.answer(500,'歌词识别失败，请检查本地模型' if self.path=='/lyrics' else '无法识别，请检查图片或尝试分批导入')
         finally:
             BUSY.release()
 

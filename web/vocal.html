@@ -36,7 +36,7 @@
             <button id="vApply" class="green">应用到此音</button>
           </div>
         </div>
-        <p class="v-hint">点击歌词定位。标为“待核对”的音会保留原声。时间边界按音高和节奏估算，尚未识别录音里的歌词。</p>
+        <p class="v-hint" id="vInfo">点击歌词定位。“待核对”的音保留原声。默认按音高和节奏估算时间。</p>
       </div>
     </div>
     <div class="v-panel v-settings">
@@ -50,7 +50,8 @@
       </div>
       <label>演唱移调<select id="vShift"></select></label>
       <label class="tick"><input type="checkbox" id="vWarp" checked> 跟随实际演唱速度</label>
-      <button id="vAlign" class="outline" disabled>重新对齐</button>
+      <button id="vAlign" class="outline" disabled>按音高与节奏对齐</button>
+      <button id="vMatch" class="green" disabled>识别普通话歌词并对齐</button>
       <hr>
       <div class="v-head"><strong>修音强度</strong><div class="space"></div><b id="vPct">75%</b></div>
       <input type="range" id="vStrength" aria-label="修音强度" value="75" min="0" max="100">

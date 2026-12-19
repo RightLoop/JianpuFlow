@@ -35,7 +35,7 @@ const VocalDSP=(()=>{
         for(let j=start;j<start+window;j++)value+=(signal[j]-signal[j+d])**2;
         sum+=value;
         diff[d]=sum>0?value*d/sum:1;
-        if(d>lo && diff[d-1]<.18 && diff[d-1]<diff[d-2] && diff[d-1]<=diff[d]){
+        if(d>lo && diff[d-1]<.245 && diff[d-1]<diff[d-2] && diff[d-1]<=diff[d]){
           lag=d-1;
           break;
         }
@@ -48,6 +48,7 @@ const VocalDSP=(()=>{
     const clean=f0.slice();
     for(let i=1;i<f0.length-1;i++){
       if(f0[i] && Math.abs(f0[i]-f0[i-1])>4 && Math.abs(f0[i]-f0[i+1])>4)clean[i]=0;
+      if(!f0[i] && f0[i-1]&&Math.abs(f0[i-1]-f0[i+1])<.6)clean[i]=(f0[i-1]+f0[i+1])/2;
     }
     return clean;
   }
@@ -130,11 +131,20 @@ const VocalDSP=(()=>{
     const len=n.end-n.start;
     const trim=Math.min(.055,len*.15);
     const frames=f0.subarray(Math.ceil((n.start+trim)/hop),Math.ceil((n.end-trim)/hop));
-    const voiced=Array.from(frames).filter(Boolean);
+    let voiced=Array.from(frames).filter(Boolean);
+    // Drop isolated falsetto/subharmonic estimates from the pitch centre.
+    // Do not fold octaves onto the target: a real register change must survive.
+    if(n.match && voiced.length>=6){
+      const center=median([...voiced]);
+      voiced=voiced.filter(v=>Math.abs(v-center)<2.5);
+    }
     const actual=median(voiced);
     const cents=actual===null?null:Math.round((actual-n.key)*100);
     const spread=median(voiced.map(p=>Math.abs(p-actual)));
-    const safe=voiced.length>=4&&voiced.length>=frames.length*.45&&Math.abs(cents)<=195&&spread<.65;
+    const anchored=n.match==='exact'||n.match==='different';
+    const stable=anchored?voiced.length>=6&&voiced.length>=Math.min(22,frames.length*.32):
+      voiced.length>=4&&voiced.length>=frames.length*.45;
+    const safe=stable&&Math.abs(cents)<=(anchored&&spread<.56?490:195)&&spread<.7&&n.match!=='instrumental';
     return {cents,safe};
   }
 
@@ -146,7 +156,12 @@ const VocalDSP=(()=>{
     for(const n of notes){
       if(!n.safe||n.bypass||Math.abs(n.cents)<5)continue;
       const from=Math.ceil(n.start/hop),to=Math.ceil(n.end/hop);
-      for(let j=from;j<to;j++)if(f0[j]) correction[j]=-n.cents*.01*strength;
+      const amount=clamp(-n.cents*.01*strength,-3.5,3.5);
+      for(let j=from;j<to;j++){
+        const distance=Math.abs(f0[j]-n.key-n.cents/100);
+        // Keep the slide and don't retune unrelated pitches at a syllable edge.
+        if(f0[j]&&distance<2.5)correction[j]=amount*clamp((2.5-distance)/1.35,0,1);
+      }
     }
     let start=0;
     while(start<f0.length){
@@ -186,7 +201,23 @@ const VocalDSP=(()=>{
   function tune(input,sr,f0,ranges,strength){
     const notes=ranges.map(n=>({...n,...measure(f0,n)}));
     const samples=render(input,sr,f0,notes,strength);
-    const after=strength?detect(samples,sr):f0;
+    let after=strength?detect(samples,sr):f0;
+    let restored=false;
+    for(const n of notes){
+      const check=measure(after,n).cents;
+      n.restored=false;
+      if(!n.safe||n.bypass||!strength||Math.abs(n.cents)<5)continue;
+      if(check!=null&&Math.abs(check)<=Math.abs(n.cents)+10)continue;
+      // A pitch detector can change octave or latch on to a slide after
+      // resynthesis. Fail closed and crossfade back into the unedited take.
+      const a=Math.max(0,Math.round(n.start*sr)),b=Math.min(input.length,Math.round(n.end*sr));
+      for(let k=a;k<b;k++){
+        const mix=Math.min(1,(k-a)/(.006*sr),(b-1-k)/(.006*sr));
+        samples[k]+=mix*(input[k]-samples[k]);
+      }
+      n.restored=restored=true;
+    }
+    if(restored)after=detect(samples,sr);
     for(const n of notes)n.after=measure(after,n).cents;
     return {samples,notes,after};
   }
