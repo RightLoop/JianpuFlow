@@ -21,7 +21,9 @@ Open **人声修音** (Vocal tuning) and click **试听合成示例** (Try synth
 
 ![Pitch comparison using synthesized notes from Paper Kite](docs/pitch-editor.png)
 
-For a solo vocal, use a dry WAV recording up to 72 MB and 10 minutes. Optional Mandarin lyric alignment requires a one-time download. From the project folder, run `powershell -ExecutionPolicy Bypass -File .\setup-lyrics.ps1`, then start the app. Without the model, alignment uses pitch and timing. Review uncertain notes before exporting a mono WAV.
+For a solo vocal, use a dry WAV recording up to 72 MB and 10 minutes. Optional Mandarin lyric alignment requires a one-time download. From the project folder, run `powershell -ExecutionPolicy Bypass -File .\setup-lyrics.ps1`, then start the app. Without the model, alignment uses pitch and timing. Review uncertain notes before exporting a 16-bit PCM WAV.
+
+Stereo input stays stereo in playback and export. The app analyzes one vocal melody and applies the same timing and pitch adjustments to both channels. Use separate tracks for different singers or accompaniment. Mono input stays mono. Inputs with more than two channels are mixed down to mono.
 
 Processing runs on your computer. Saved projects can embed source pages and the original audio. Keep personal projects out of public issues and pull requests.
 

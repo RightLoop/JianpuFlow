@@ -61,3 +61,55 @@ test('mono PCM export includes correct rate, frame count, and bounded samples',(
   assert.equal(header.getInt16(44,true),32767);
   assert.equal(header.getInt16(46,true),-32767);
 });
+test('stereo WAV uses frame sizes, little-endian interleaving and distinct channels',()=>{
+  const left=Float32Array.of(1,0,-.25),right=Float32Array.of(-1,.5,0);
+  const v=new DataView(dsp.wavChannels([left,right],48000));
+  assert.equal(v.byteLength,56);
+  assert.equal(v.getUint32(4,true),48);
+  assert.equal(v.getUint16(22,true),2);
+  assert.equal(v.getUint32(28,true),192000);
+  assert.equal(v.getUint16(32,true),4);
+  assert.equal(v.getUint32(40,true),12);
+  assert.deepEqual(Array.from({length:6},(_,i)=>v.getInt16(44+i*2,true)),[32767,-32767,0,16384,-8192,0]);
+  assert.throws(()=>dsp.wavChannels([left,right.slice(1)],sr),/等长/);
+});
+test('stereo pitch correction preserves balance, bypass and original channel data',()=>{
+  const left=samples.slice(),right=left.map(x=>x*.5);
+  const {ranges}=dsp.align(f0,tune,{elastic:true});
+  ranges[1].bypass=true;
+  const dry=dsp.tuneChannels([left,right],sr,f0,ranges,0);
+  assert.deepEqual(dry.channels,[left,right]);
+  const {channels:[l,r],notes}=dsp.tuneChannels([left,right],sr,f0,ranges,.7);
+  assert.notDeepEqual(l,left);
+  assert.deepEqual(r,l.map(x=>x*.5));
+  assert.deepEqual(l.slice(.9*sr,1.26*sr),left.slice(.9*sr,1.26*sr));
+  assert.deepEqual(left,samples);
+  assert.deepEqual(right,samples.map(x=>x*.5));
+  assert.ok(Math.abs(notes[0].after)<Math.abs(notes[0].cents));
+});
+test('opposite polarity and single-sided recordings remain audible without crosstalk',()=>{
+  const silent=new Float32Array(samples.length);
+  const inverse=samples.map(x=>-x);
+  const {ranges}=dsp.align(f0,tune,{elastic:true});
+  for(const input of [[samples,inverse],[silent,samples]]){
+    const guide=dsp.reference(input);
+    assert.equal(guide,samples);
+    const {channels:[l,r]}=dsp.tuneChannels(input,sr,f0,ranges,.7);
+    assert.notDeepEqual(r,input[1]);
+    if(input[0]===silent)assert.deepEqual(l,silent);
+    else assert.ok(l.every((v,i)=>v===-r[i]));
+  }
+});
+test('different stereo waveforms follow one pitch grid and still sum to the mono render',()=>{
+  const side=i=>.06*Math.sin(2*Math.PI*117*i/sr);
+  const input=[samples.map((v,i)=>v+side(i)),samples.map((v,i)=>v-side(i))];
+  const guide=dsp.reference(input);
+  const {ranges}=dsp.align(f0,tune,{elastic:true});
+  const stereo=dsp.tuneChannels(input,sr,f0,ranges,.7);
+  const mono=dsp.tune(guide,sr,f0,ranges,.7);
+  const [l,r]=stereo.channels;
+  assert.notDeepEqual(l,r);
+  assert.notDeepEqual(l,input[0]);
+  assert.notDeepEqual(r,input[1]);
+  assert.ok(mono.samples.every((v,i)=>Math.abs(v-(l[i]+r[i])/2)<1e-6));
+});

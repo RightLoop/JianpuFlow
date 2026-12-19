@@ -148,10 +148,31 @@ const VocalDSP=(()=>{
     return {cents,safe};
   }
 
-  // Pitch synchronous overlap-add. Copy two-period windows around source
-  // glottal cycles to a new period grid. Reset at unvoiced boundaries.
-  function render(input,sr,f0,notes,strength){
-    const out=input.slice(),correction=new Float32Array(f0.length);
+  function checkChannels(channels){
+    if(channels.length<1||channels.length>2||channels.some(c=>c.length!==channels[0].length))
+      throw Error('需要单声道或等长的左右声道');
+  }
+  // One vocal, recorded through one or two channels. Only analysis needs a
+  // single waveform. Avoid losing the voice when the channels cancel.
+  function reference(channels){
+    checkChannels(channels);
+    const [left,right]=channels;
+    if(!right)return left;
+    const mid=new Float32Array(left.length);
+    let l=0,r=0,m=0;
+    for(let i=0;i<mid.length;i++){
+      const a=left[i],b=right[i];
+      mid[i]=(a+b)*.5;
+      l+=a*a;r+=b*b;m+=mid[i]*mid[i];
+    }
+    if(m<.05*(l+r)||Math.min(l,r)<.01*Math.max(l,r))return l>=r?left:right;
+    return mid;
+  }
+
+  // Pitch synchronous overlap-add. The reference chooses the cycle grid.
+  // All channels use identical source positions, windows and crossfades.
+  function render(channels,input,sr,f0,notes,strength){
+    const out=channels.map(c=>c.slice()),correction=new Float32Array(f0.length);
     if(!strength)return out;
     for(const n of notes){
       if(!n.safe||n.bypass||Math.abs(n.cents)<5)continue;
@@ -171,7 +192,7 @@ const VocalDSP=(()=>{
       const left=Math.round(start*sr*hop),right=Math.min(input.length,Math.round(stop*sr*hop));
       const len=right-left;
       if(len<.035*sr){start=stop;continue}
-      const sums=new Float32Array(len),weights=new Float32Array(len);
+      const sums=channels.map(()=>new Float32Array(len)),weights=new Float32Array(len);
       const frame=t=>clamp(Math.round(t/sr/hop),start,stop-1);
       const period=t=>sr/hz(f0[frame(t)]);
       let peak=left;
@@ -183,7 +204,7 @@ const VocalDSP=(()=>{
         const s=Math.round(source),d=Math.round(dest);
         for(let k=Math.max(-radius,left-d,left-s);k<Math.min(radius,right-d,right-s);k++){
           const w=.5+.5*Math.cos(Math.PI*k/radius);
-          sums[d+k-left]+=input[s+k]*w;
+          for(let c=0;c<channels.length;c++)sums[c][d+k-left]+=channels[c][s+k]*w;
           weights[d+k-left]+=w;
         }
         const idx=frame(dest);
@@ -192,16 +213,17 @@ const VocalDSP=(()=>{
       }
       for(let k=0;k<len;k++)if(weights[k]>.02){
         const mix=Math.min(1,k/(.009*sr),(len-1-k)/(.009*sr));
-        out[left+k]+=mix*(sums[k]/weights[k]-input[left+k]);
+        for(let c=0;c<channels.length;c++)
+          out[c][left+k]+=mix*(sums[c][k]/weights[k]-channels[c][left+k]);
       }
       start=stop;
     }
     return out;
   }
-  function tune(input,sr,f0,ranges,strength){
+  function tuneChannels(channels,sr,f0,ranges,strength,input=reference(channels)){
     const notes=ranges.map(n=>({...n,...measure(f0,n)}));
-    const samples=render(input,sr,f0,notes,strength);
-    let after=strength?detect(samples,sr):f0;
+    const output=render(channels,input,sr,f0,notes,strength);
+    let after=strength?detect(reference(output),sr):f0;
     let restored=false;
     for(const n of notes){
       const check=measure(after,n).cents;
@@ -213,23 +235,33 @@ const VocalDSP=(()=>{
       const a=Math.max(0,Math.round(n.start*sr)),b=Math.min(input.length,Math.round(n.end*sr));
       for(let k=a;k<b;k++){
         const mix=Math.min(1,(k-a)/(.006*sr),(b-1-k)/(.006*sr));
-        samples[k]+=mix*(input[k]-samples[k]);
+        for(let c=0;c<channels.length;c++)output[c][k]+=mix*(channels[c][k]-output[c][k]);
       }
       n.restored=restored=true;
     }
-    if(restored)after=detect(samples,sr);
+    if(restored)after=detect(reference(output),sr);
     for(const n of notes)n.after=measure(after,n).cents;
-    return {samples,notes,after};
+    return {channels:output,notes,after};
+  }
+  function tune(input,sr,f0,ranges,strength){
+    const {channels,notes,after}=tuneChannels([input],sr,f0,ranges,strength);
+    return {samples:channels[0],notes,after};
   }
 
   function wav(samples,sr){
-    const buffer=new ArrayBuffer(44+2*samples.length),view=new DataView(buffer);
+    return wavChannels([samples],sr);
+  }
+  function wavChannels(channels,sr){
+    checkChannels(channels);
+    const count=channels.length,frameBytes=2*count,frames=channels[0].length;
+    const buffer=new ArrayBuffer(44+frameBytes*frames),view=new DataView(buffer);
     const put=(i,s)=>{for(const c of s)view.setUint8(i++,c.charCodeAt(0))};
     put(0,'RIFF');view.setUint32(4,buffer.byteLength-8,true);put(8,'WAVEfmt ');
-    for(const [at,v] of [[16,16],[24,sr],[28,sr*2],[40,2*samples.length]])view.setUint32(at,v,true);
-    for(const [at,v] of [[20,1],[22,1],[32,2],[34,16]])view.setUint16(at,v,true);
+    for(const [at,v] of [[16,16],[24,sr],[28,sr*frameBytes],[40,frameBytes*frames]])view.setUint32(at,v,true);
+    for(const [at,v] of [[20,1],[22,count],[32,frameBytes],[34,16]])view.setUint16(at,v,true);
     put(36,'data');
-    for(let i=0;i<samples.length;i++)view.setInt16(44+i*2,Math.round(clamp(samples[i],-1,1)*32767),true);
+    for(let i=0;i<frames;i++)for(let c=0;c<count;c++)
+      view.setInt16(44+i*frameBytes+c*2,Math.round(clamp(channels[c][i],-1,1)*32767),true);
     return buffer;
   }
   function demo(notes,sr=32000){
@@ -247,6 +279,6 @@ const VocalDSP=(()=>{
     });
     return samples;
   }
-  return {detect,align,measure,tune,wav,demo,median,hop};
+  return {detect,align,measure,reference,tune,tuneChannels,wav,wavChannels,demo,median,hop};
 })();
 if(typeof module!=='undefined')module.exports=VocalDSP;

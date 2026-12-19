@@ -5,7 +5,7 @@ const vocal=(()=>{
   const inStudio=()=>!$('tuner').hidden;
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const tickText=n=>'第 '+(n.i+1)+' 小节 · '+(n.word||'—')+' · '+pitchName(n.key)+' · '+(n.k+1);
-  let notes=[],signature='',worker,source,sr,analysis,revision=0,dirty=false;
+  let notes=[],signature='',worker,source,channels,sr,analysis,revision=0,dirty=false;
   let elapsed=0,windowStart=0,zoom=9,index=0,wet=false,ready=false;
   let playback,animation,viewLen=9,live=-1,playBuffer;
   let transcript,recognizing=false,alignmentHint='';
@@ -33,6 +33,8 @@ const vocal=(()=>{
   }
   function clearAnalysis(){
     transcript=null;recognizing=false;alignmentHint='';
+    if(!source)channels=null;
+    $('vExportLabel').textContent=channels?.length===2?'导出双声道 WAV':'导出修音 WAV';
     worker?.terminate();worker=null;pause();analysis=null;playBuffer=null;ready=false;wet=false;dirty=false;
     $('vWelcome').hidden=!!source;$('vEdit').hidden=true;$('vList').replaceChildren();
     $('vStats').textContent=source?'正在处理…':'等待录音';
@@ -115,7 +117,7 @@ const vocal=(()=>{
     if(!worker){
       const url=URL.createObjectURL(new Blob([$('dsp').textContent,'\n',$('matching').textContent,'\n',$('task').textContent],{type:'text/javascript'}));
       worker=new Worker(url);URL.revokeObjectURL(url);
-      task.source=source;task.sr=sr;
+      task.channels=channels;task.sr=sr;
     }
     const currentRevision=++revision;
     task.id=currentRevision;
@@ -153,17 +155,26 @@ const vocal=(()=>{
       const head=new DataView(buffer);
       const original=buffer.byteLength>=44&&head.getUint32(0)===0x52494646?head.getUint32(24,true):44100;
       const rate=[16000,22050,24000,32000,44100,48000,88200,96000].includes(original)?original:44100;
-      const decoded=await new OfflineAudioContext(1,1,rate).decodeAudioData(buffer.slice(0));
+      const decoded=await new OfflineAudioContext(2,1,rate).decodeAudioData(buffer.slice(0));
       if(token!==revision)return;
       if(decoded.duration>600||decoded.duration<.15)throw Error('请使用 0.15 秒至 10 分钟的录音');
-      sr=decoded.sampleRate;source=new Float32Array(decoded.length);
-      for(let c=0;c<decoded.numberOfChannels;c++){
-        const plane=decoded.getChannelData(c);
-        for(let i=0;i<plane.length;i++)source[i]+=plane[i]/decoded.numberOfChannels;
+      sr=decoded.sampleRate;
+      if(decoded.numberOfChannels<=2){
+        channels=Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i));
+      }else{
+        // Preserve the previous mono fallback for surround recordings.
+        const mono=new Float32Array(decoded.length);
+        for(let c=0;c<decoded.numberOfChannels;c++){
+          const plane=decoded.getChannelData(c);
+          for(let i=0;i<plane.length;i++)mono[i]+=plane[i]/decoded.numberOfChannels;
+        }
+        channels=[mono];
       }
+      source=dsp.reference(channels);
       clearAnalysis();
       if(!stale)score.recording={name,audio:toBase64(new Uint8Array(buffer))};
-      $('vTrack').textContent=name+'　·　'+length().toFixed(2)+' 秒　·　'+(sr/1000)+' kHz　·　单声道';
+      const layout=channels.length===2?'双声道立体声':decoded.numberOfChannels>2?'多声道已合为单声道':'单声道';
+      $('vTrack').textContent=name+'　·　'+length().toFixed(2)+' 秒　·　'+(sr/1000)+' kHz　·　'+layout;
       if(stale){
         $('vStats').textContent='等待重新对齐';
         status('请确认演唱范围，再重新对齐录音。',true);
@@ -249,7 +260,7 @@ const vocal=(()=>{
   $('vMatch').onclick=()=>matchLyrics(false);
   $('vStrength').oninput=()=>$('vPct').textContent=$('vStrength').value+'%';
   $('vStrength').onchange=()=>{if(analysis&&!dirty)run(analysis.notes)};
-  $('vDownload').onclick=()=>saveFile('-修音.wav',dsp.wav(analysis.samples,sr),'audio/wav');
+  $('vDownload').onclick=()=>saveFile('-修音.wav',dsp.wavChannels(analysis.channels,sr),'audio/wav');
 
   function drawList(){
     $('vList').replaceChildren(...analysis.notes.map((n,i)=>{
@@ -297,9 +308,10 @@ const vocal=(()=>{
     pause();if(!source)return;
     resumeAudio();
     elapsed=from>=to-.001?0:from;
-    const start=elapsed,at=ctx.currentTime,pcm=wet&&analysis?analysis.samples:source;
+    const start=elapsed,at=ctx.currentTime,pcm=wet&&analysis?analysis.channels:channels;
     if(playBuffer?.pcm!==pcm){
-      const buff=ctx.createBuffer(1,pcm.length,sr);buff.copyToChannel(pcm,0);
+      const buff=ctx.createBuffer(pcm.length,pcm[0].length,sr);
+      pcm.forEach((plane,i)=>buff.copyToChannel(plane,i));
       playBuffer={pcm,buff};
     }
     const node=ctx.createBufferSource();playback=node;node.buffer=playBuffer.buff;node.until=to;
