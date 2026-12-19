@@ -18,4 +18,4 @@ labels: bug
 <!-- 谱面布局、调号、拍号和操作步骤。Layout, key, meter and steps. -->
 
 ### 使用环境 / Environment
-<!-- Sim2MIDI 版本、Windows 版本、浏览器。App, Windows and browser versions. -->
+<!-- JianpuFlow 版本、Windows 版本、浏览器。App, Windows and browser versions. -->

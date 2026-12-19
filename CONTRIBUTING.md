@@ -1,13 +1,13 @@
-# 参与 Sim2MIDI / Contributing
+# 参与 JianpuFlow / Contributing
 
-[中文首页](README.md) · [English overview](README.en.md) · [适合新人的任务 / Good first issues](https://github.com/RightLoop/Sim2MIDI/labels/good%20first%20issue)
+[中文首页](README.md) · [English overview](README.en.md) · [适合新人的任务 / Good first issues](https://github.com/RightLoop/JianpuFlow/labels/good%20first%20issue)
 
 ## 第一次参与，可以从一个小节开始
 
-- **会看谱**　[报告识别偏差](https://github.com/RightLoop/Sim2MIDI/issues/new?template=recognition.md)。例如“第 2 小节左手，第 3 拍应是低八度 5，识别成了中音 5”。补上调号和拍号，通常比整页截图更好定位。
+- **会看谱**　[报告识别偏差](https://github.com/RightLoop/JianpuFlow/issues/new?template=recognition.md)。例如“第 2 小节左手，第 3 拍应是低八度 5，识别成了中音 5”。补上调号和拍号，通常比整页截图更好定位。
 - **会使用 MIDI**　打开[四小节示例](examples/paper-kite.json)，导出双手 MIDI，在常用编曲软件中检查左右手和歌词。如果发现错位，写明软件版本和第一个发生偏差的位置。
 - **想改文档或界面**　按首页步骤试用，指出卡在哪一步、当时看到了什么，以及希望看到的说明。也可以直接提交措辞修改。
-- **想写代码**　查看[现有问题](https://github.com/RightLoop/Sim2MIDI/issues)，或用一小段原创音符为边界情况写测试。
+- **想写代码**　查看[现有问题](https://github.com/RightLoop/JianpuFlow/issues)，或用一小段原创音符为边界情况写测试。
 
 公开内容请使用原创的短谱例、合成音或文字描述。工程和离线预览可能内嵌完整的曲谱与录音。提交前检查差异和附件，避免公开个人文件、路径和未经授权的作品。
 

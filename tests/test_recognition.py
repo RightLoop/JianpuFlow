@@ -25,14 +25,17 @@ class RecognitionTests(unittest.TestCase):
 
 
 OUT=ROOT/'output'
+PROJECT=OUT/'score.jianpuflow'
+if not PROJECT.exists():
+    PROJECT=OUT/'score.sim2midi'
 
 
-@unittest.skipUnless(all((OUT/('score.'+ext)).exists() for ext in ('sim2midi','mid','musicxml')),
+@unittest.skipUnless(PROJECT.exists() and all((OUT/('score.'+ext)).exists() for ext in ('mid','musicxml')),
                      'Local five-page fixture and exports not present')
 class LocalRoundTrip(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.score=json.loads((OUT/'score.sim2midi').read_text(encoding='utf8'))
+        cls.score=json.loads(PROJECT.read_text(encoding='utf8'))
         cls.mid=mido.MidiFile(OUT/'score.mid',charset='utf8')
         cls.xml=ET.parse(OUT/'score.musicxml')
 

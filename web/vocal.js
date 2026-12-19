@@ -242,7 +242,7 @@ const vocal=(()=>{
     status('正在识别歌词，完成后自动对齐…');
     try{
       const response=await fetch('/lyrics',{method:'POST',body:source,
-        headers:{'X-Sim2MIDI':'1','X-Sample-Rate':String(sr)}});
+        headers:{'X-JianpuFlow':'1','X-Sample-Rate':String(sr)}});
       if(!response.ok)throw Error(await response.text());
       const words=await response.json();
       if(pcm===source)transcript=words;

@@ -1,17 +1,19 @@
-# Sim2MIDI · 简谱识别与简谱转 MIDI
+# JianpuFlow 简谱有声 · 简谱识别与简谱转 MIDI
 
 把印刷的**数字简谱图片**转成可编辑、可播放的乐谱。你可以对照原图改音符和歌词，单独听钢琴左手或右手，再导出**双手分轨 MIDI** 或 **MusicXML**。如果手边有清唱录音，还可以按谱修音，导出 WAV。
 
-[下载 Windows 版](https://github.com/RightLoop/Sim2MIDI/releases/latest) · [打开示例文件](examples/paper-kite.json) · [参与开发](CONTRIBUTING.md) · [反馈问题](https://github.com/RightLoop/Sim2MIDI/issues/new/choose) · [English](README.en.md)
+[下载 Windows 版](https://github.com/RightLoop/JianpuFlow/releases/latest) · [打开示例文件](examples/paper-kite.json) · [参与开发](CONTRIBUTING.md) · [反馈问题](https://github.com/RightLoop/JianpuFlow/issues/new/choose) · [English](README.en.md)
 
-Sim2MIDI converts **Jianpu (numbered musical notation)** images to MIDI and MusicXML. Edit lyrics, practice each piano hand separately, or tune a solo vocal against the score. Runs locally on Windows.
+JianpuFlow converts **Jianpu (numbered musical notation)** images to MIDI and MusicXML. Edit lyrics, practice each piano hand separately, or tune a solo vocal against the score. Runs locally on Windows.
 
-![Sim2MIDI 双手简谱编辑器，左侧显示旋律、歌词和左手伴奏，右侧对照原谱修改音符](docs/score-editor.png)
+![JianpuFlow 双手简谱编辑器，左侧显示旋律、歌词和左手伴奏，右侧对照原谱修改音符](docs/score-editor.png)
 
 ## 先试一首《纸风筝》
 
-1. 从[发布页](https://github.com/RightLoop/Sim2MIDI/releases/latest)下载名称以 `-Windows.zip` 结尾的压缩包，解压后双击 `Start.cmd`。需要 **Windows x64 和 Python 3.11–3.14**，首次启动会联网安装依赖。
-2. 将[《纸风筝》示例工程](examples/paper-kite.json)下载到本机。在工作室点“打开工程”，选择 `paper-kite.json`。这是直接用音符编写的四小节示例，包含右手旋律、左手伴奏和逐字歌词。
+解压后，双击 `docs/index.html` 就能在浏览器里试听。点任意音符，从对应的歌词开始播放。这个介绍页可以离线打开，无需安装 Python。
+
+1. 从[发布页](https://github.com/RightLoop/JianpuFlow/releases/latest)下载名称以 `-Windows.zip` 结尾的压缩包，解压后双击 `Start.cmd`。需要 **Windows x64 和 Python 3.11–3.14**，首次启动会联网安装依赖。
+2. 在工作室点“打开工程”，选择压缩包解压目录下的 [examples/paper-kite.json](examples/paper-kite.json)。这是直接用音符编写的四小节示例，包含右手旋律、左手伴奏和逐字歌词。
 3. 按空格播放，试试“左手独奏”。想把伴奏放进编曲软件，点“导出乐谱”并选择“钢琴左手 · MIDI”。
 4. 想听修音效果，打开“人声修音”，点“试听合成示例”，切换“原声”和“修后”。示例音频由程序根据前 18 个音现场合成，工程里没有人声录音。
 
@@ -26,10 +28,10 @@ Sim2MIDI converts **Jianpu (numbered musical notation)** images to MIDI and Musi
 
 最适合清晰、正向的钢琴双手简谱，左右手有连谱线，小节线规整，歌词排在两行之间。单行简谱目前只支持部分主旋律识别。复杂反复、转调和多段歌词建议逐处核对。图片识别和录音处理都在本机完成。
 
-## 一起改进 Sim2MIDI
+## 一起改进 JianpuFlow
 
-- **用谱子的人**可以[报告识别错误](https://github.com/RightLoop/Sim2MIDI/issues/new?template=recognition.md)。写清第几小节、哪只手、应当是什么音，就能帮助复现。欢迎用自己编写的几颗音符举例。
-- **写代码或文档的人**可以从[适合首次参与的任务](https://github.com/RightLoop/Sim2MIDI/labels/good%20first%20issue)开始。[贡献指南](CONTRIBUTING.md)列出了各模块的入口和测试方法。欢迎用中文或英文交流。
+- **用谱子的人**可以[报告识别错误](https://github.com/RightLoop/JianpuFlow/issues/new?template=recognition.md)。写清第几小节、哪只手、应当是什么音，就能帮助复现。欢迎用自己编写的几颗音符举例。
+- **写代码或文档的人**可以从[适合首次参与的任务](https://github.com/RightLoop/JianpuFlow/labels/good%20first%20issue)开始。[贡献指南](CONTRIBUTING.md)列出了各模块的入口和测试方法。欢迎用中文或英文交流。
 
 项目采用 [MIT 许可证](LICENSE)。请勿在公开反馈里附上私人录音或含有原曲资料的工程。
 
@@ -40,9 +42,11 @@ Sim2MIDI converts **Jianpu (numbered musical notation)** images to MIDI and Musi
 3. 浏览器打开本机工作室后，拖入 PNG 或 JPG，也可直接粘贴截图。多页按文件名中的数字排序。使用期间保持终端开启。
 4. 选中音符可查看原图局部，点“查看整页”放大核对。按数字键改单音，输入框用逗号降八度、单引号升八度，空格分隔和弦音，例如 `1, 3, 5,`。灰色音符延续前音。调整时值后查看拍数检查。
 5. 逐字输入后按回车跳到下一音。整段填词从当前右手位置开始，跳过休止、延音和设为“不唱”的音。用下划线占一个不重新发字的音符位置。右手和弦可选演唱参考音。空格播放或暂停。支持单手试听、整小节循环和变速。
-6. “保存工程”下载包含原图的 `.sim2midi` 文件。换曲或关闭前请手动保存。下次可以直接将工程拖到 `Start.cmd` 上打开。导出支持双手、单手及演唱参考 MIDI 和 MusicXML。演唱参考默认用右手和弦最上方的音，前奏、间奏和旋律需人工确认。
+6. “保存工程”下载包含原图的 `.jianpuflow` 文件。换曲或关闭前请手动保存。下次可以直接将工程拖到 `Start.cmd` 上打开。导出支持双手、单手及演唱参考 MIDI 和 MusicXML。演唱参考默认用右手和弦最上方的音，前奏、间奏和旋律需人工确认。
 
 图片仅经本机回环地址送入识别进程，临时文件在请求结束后清理。不要公开包含原谱的工程文件或独立预览。默认忽略 `test/`、`output/`、`.local/` 和虚拟环境。
+
+旧版 `.sim2midi` 工程可以直接打开，保存时会下载新的 `.jianpuflow` 文件，原文件保留。命令行也可用 `.\jianpuflow.cmd --project 路径\曲目.jianpuflow` 打开工程。
 
 ## 保存与退出
 
@@ -58,7 +62,7 @@ Sim2MIDI converts **Jianpu (numbered musical notation)** images to MIDI and Musi
 .venv\Scripts\python studio.py test --output output
 ```
 
-双击 `output/preview.html` 即可离线编辑、试听、导出，也可打开 `output/score.sim2midi`。`output/vocal.html` 会直接打开修音示例。导入新图片需从 `Start.cmd` 启动。输出目录中同名预览和工程会被覆盖。
+双击 `output/preview.html` 即可离线编辑、试听、导出，也可打开 `output/score.jianpuflow`。`output/vocal.html` 会直接打开修音示例。导入新图片需从 `Start.cmd` 启动。输出目录中同名预览和工程会被覆盖。
 
 ## 根据简谱给清唱修音
 

@@ -9,7 +9,7 @@ header,footer,.brand,nav,.actions,.headline,.tools,.field,.asidehead,.pair,.tick
 header,footer{background:#fff;min-height:68px;padding:0 3vw;z-index:5}
 header{border-bottom:1px solid var(--faint);gap:18px;position:sticky;top:0}
 .brand{font:700 21px "Segoe UI",sans-serif;letter-spacing:-.8px;color:#183a33}
-.brand svg{color:var(--ink)}
+.brand svg{width:32px;height:32px}
 nav{align-self:stretch;gap:8px;margin-left:20px}
 nav button{height:100%;position:relative;color:var(--muted);font-weight:600}
 nav button.on{background:transparent}
@@ -107,14 +107,14 @@ dialog.full{width:min(1120px,96vw)}dialog img{width:100%}
 @keyframes fade{from{opacity:0}}
 main,#tuner,dialog[open],#finished,#vEdit{animation:arrive .19s ease-out}
 #notice,#dropHint,dialog[open]::backdrop{animation:fade .15s ease-out}
-@media(max-width:1130px){
+@media(max-width:1180px){
   main{grid-template-columns:minmax(0,1fr) 280px;gap:15px}
   main,#tuner{width:97%}.paper{padding:0 12px}aside{padding:15px}
   header{padding:0 1.5vw;gap:8px}nav{margin-left:6px;gap:0}
   header button{padding-inline:8px}.actions{gap:3px}
   .actions button:not(.green) .icon{display:none}
 }
-@media(max-width:910px){
+@media(max-width:940px){
   aside{top:110px;max-height:calc(100vh - 200px)}
   header,footer{min-height:58px;flex-wrap:wrap;padding:10px 14px;gap:5px}
   .brand{font-size:18px}.brand svg{width:27px;height:27px}
@@ -144,3 +144,5 @@ main,#tuner,dialog[open],#finished,#vEdit{animation:arrive .19s ease-out}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+@media(max-width:365px){.brand svg{display:none}.brand{font-size:14px}header button{font-size:12px}}

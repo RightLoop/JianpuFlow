@@ -1,17 +1,19 @@
-# Sim2MIDI · Jianpu to MIDI and MusicXML
+# JianpuFlow · Jianpu to MIDI and MusicXML
 
-[中文说明](README.md) · [Windows download](https://github.com/RightLoop/Sim2MIDI/releases/latest) · [Sample score](examples/paper-kite.json) · [Contribute](CONTRIBUTING.md)
+[中文说明](README.md) · [Windows download](https://github.com/RightLoop/JianpuFlow/releases/latest) · [Sample score](examples/paper-kite.json) · [Contribute](CONTRIBUTING.md)
 
-Sim2MIDI is a local editor for **Jianpu**, the numbered musical notation also known as 简谱. It uses optical music recognition (OMR) to turn printed score images into editable notes. Check the notes against the original, listen to either piano hand, and export separate MIDI tracks or a MusicXML score.
+JianpuFlow is a local editor for **Jianpu**, the numbered musical notation also known as 简谱. It uses optical music recognition (OMR) to turn printed score images into editable notes. Check the notes against the original, listen to either piano hand, and export separate MIDI tracks or a MusicXML score.
 
 ![Jianpu editor showing a two-hand piano score, lyrics and a crop of the source page](docs/score-editor.png)
 
 ## Play a score
 
-1. On Windows x64, install Python 3.11–3.14 and check that `python` runs in a terminal. Extract the **Windows.zip** package from the [latest release](https://github.com/RightLoop/Sim2MIDI/releases/latest) and double-click `Start.cmd`. The first launch downloads dependencies. Keep the terminal open while using the app.
-2. The interface is in Chinese. Download [Paper Kite](examples/paper-kite.json), choose **打开工程** (Open project) and select the JSON file. This four-bar example was written directly as notes. It contains no recording.
+For a quick preview, open `docs/index.html` from the extracted folder. Click any note to hear the melody from that lyric. The demo plays offline in your browser without Python.
+
+1. On Windows x64, install Python 3.11–3.14 and check that `python` runs in a terminal. Extract the **Windows.zip** package from the [latest release](https://github.com/RightLoop/JianpuFlow/releases/latest) and double-click `Start.cmd`. The first launch downloads dependencies. Keep the terminal open while using the app.
+2. The interface is in Chinese. Choose **打开工程** (Open project) and select [examples/paper-kite.json](examples/paper-kite.json) from the extracted folder. This four-bar example was written directly as notes. It contains no recording.
 3. Press **Space** to play or pause. Click a note to edit it. Choose **导出乐谱** (Export score) for two-hand MIDI, either hand alone, the vocal melody, or MusicXML.
-4. Choose **保存工程** (Save project) to keep your edits. Use **退出** (Exit) and **确认退出** (Confirm) to stop the local server.
+4. Choose **保存工程** (Save project) to download a `.jianpuflow` project. Older `.sim2midi` projects still open. Use **退出** (Exit) and **确认退出** (Confirm) to stop the local server.
 
 For your own scores, drag in PNG or JPG images. Name the pages in reading order. Recognition works best on upright, printed two-hand piano Jianpu with aligned bar lines, a brace and lyrics between the rows. Single-line support is limited. Check repeats, ties, key changes and multiple verses by hand.
 
@@ -29,6 +31,6 @@ Processing runs on your computer. Saved projects can embed source pages and the 
 
 ## Help improve recognition
 
-[Report a mismatch](https://github.com/RightLoop/Sim2MIDI/issues/new?template=recognition.md) with a measure number, hand, expected notes and actual result. You can use a short sequence you wrote yourself. For code or documentation, see [the contribution guide](CONTRIBUTING.md) and [good first issues](https://github.com/RightLoop/Sim2MIDI/labels/good%20first%20issue).
+[Report a mismatch](https://github.com/RightLoop/JianpuFlow/issues/new?template=recognition.md) with a measure number, hand, expected notes and actual result. You can use a short sequence you wrote yourself. For code or documentation, see [the contribution guide](CONTRIBUTING.md) and [good first issues](https://github.com/RightLoop/JianpuFlow/labels/good%20first%20issue).
 
 The project uses the [MIT license](LICENSE). External dependencies, including [Dolce](https://github.com/lodebar2026/dolce) and the optional [sherpa-onnx Mandarin model](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models), have their own licenses.

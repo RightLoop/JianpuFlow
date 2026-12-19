@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf9f2">
+<title>JianpuFlow 简谱有声 · 简谱图片转 MIDI 与 MusicXML</title>
+<meta name="description" content="免费开源的 Windows 数字简谱工作室。识别钢琴双手简谱图片，校对音符和歌词，左右手分别试听，导出 MIDI 与 MusicXML，按谱为人声修音。">
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./site.css">
+<script src="./demo.js" defer></script>
+</head>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4.7Q6 3 7.6 4L20 11.2Q21.3 12 20 12.8L7.6 20Q6 21 6 19.3Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.5 7"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 4.5 10.5 3.3v8H2zm10-1.4L22 1.7v9.6h-10zM2 12.8h8.5v8L2 19.6zm10 0h10v9.6L12 21z"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+</defs></svg>
+<header><div class="wrap head">
+  <a class="brand" href="#top"><img src="./mark.svg" width="38" height="38" alt="">JianpuFlow<span>简谱有声</span></a>
+  <button id="toggle" aria-expanded="false" aria-controls="nav" aria-label="导航菜单"><svg><use href="#menu"/></svg></button>
+  <nav id="nav" aria-label="主导航">
+    <a href="#studio">功能介绍</a><a href="#start">快速开始</a><a href="#join">参与贡献</a>
+    <a class="repo" href="https://github.com/RightLoop/JianpuFlow">GitHub <svg><use href="#external"/></svg></a>
+  </nav>
+</div></header>
+<main>
+<section class="hero">
+  <div class="art" aria-hidden="true"></div>
+  <div class="wrap intro">
+    <h1>让简谱发声，<br><em>让歌声合谱。</em></h1>
+    <p>把简谱图片变成能编辑、能试听的双手乐谱。<br>校对歌词，导出 MIDI 或 MusicXML，也能按谱修音。</p>
+    <div class="actions">
+      <a class="button primary" href="https://github.com/RightLoop/JianpuFlow/releases/latest"><svg><use href="#windows"/></svg>下载 Windows 版</a>
+      <button class="button listen" data-play><svg><use href="#play"/></svg><span>试听示例</span></button>
+    </div>
+    <small>免费开源　·　本机处理　·　Windows x64</small>
+  </div>
+</section>
+<section id="paper" class="wrap player" aria-label="纸风筝，点击音符从对应位置试听">
+  <div class="track">
+    <button class="round" data-play aria-label="播放纸风筝"><svg><use href="#play"/></svg></button>
+    <div><strong>纸风筝</strong><small>1 = C　4/4　96 BPM</small></div>
+  </div>
+  <div id="bars" aria-label="简谱与歌词"></div>
+  <div class="timer"><time id="time">0:00</time> / 0:10<button id="rewind" aria-label="回到开头" title="回到开头"><svg><use href="#reset"/></svg></button></div>
+  <div class="meter" aria-hidden="true"></div>
+</section>
+<p id="audio-msg" role="status"></p>
+<section id="studio" class="wrap studio">
+  <div class="feature">
+    <h2>一份简谱，<br>两种练习方式</h2>
+    <div class="options" role="group" aria-label="切换功能预览">
+      <button data-preview="score" aria-pressed="true"><strong>左右手分开练<svg><use href="#arrow"/></svg></strong>
+      <span>对照原图校对音符和歌词。单独听左手伴奏，放慢速度循环练习，再导出双手分轨 MIDI。</span></button>
+      <button data-preview="pitch" aria-pressed="false"><strong>对谱练唱<svg><use href="#arrow"/></svg></strong>
+      <span>导入一段清唱，查看实际音高与旋律的偏差。逐字试听修音效果，保留想唱出的滑音。</span></button>
+    </div>
+  </div>
+  <figure>
+    <img id="preview" src="./score-editor.png" width="1280" height="872" alt="纸风筝双手简谱与原图对照">
+    <figcaption id="caption">《纸风筝》 · 四小节原创示例</figcaption>
+  </figure>
+</section>
+<section id="start">
+  <div class="wrap">
+    <h2>从第一张简谱开始</h2>
+    <ol>
+      <li><h3>启动工作室</h3><p>准备 Windows x64 和 Python 3.11–3.14。解压 Windows 版，双击 <code>Start.cmd</code>，首次启动会联网安装依赖。</p></li>
+      <li><h3>导入简谱</h3><p>拖入清晰的 PNG 或 JPG 双手简谱。也可以打开压缩包中 <code>examples</code> 里的<a href="https://github.com/RightLoop/JianpuFlow/blob/main/examples/paper-kite.json">《纸风筝》示例工程</a>，在“打开工程”里选择它。</p></li>
+      <li><h3>试听并导出</h3><p>按空格播放，点音符修改音高和时值。导出 MIDI、MusicXML 或修音后的 WAV，保存工程后随时接着练。</p></li>
+    </ol>
+    <a class="link" href="https://github.com/RightLoop/JianpuFlow#readme">查看完整使用指南与普通话模型安装方法 <svg><use href="#arrow"/></svg></a>
+  </div>
+</section>
+<section class="wrap join" id="join"><div><h2>一起改进简谱有声</h2>
+<p>反馈一处识别偏差，补充一段使用说明，或用几个原创音符写一个测试。</p></div>
+<div class="actions">
+<a class="button primary" href="https://github.com/RightLoop/JianpuFlow/blob/main/CONTRIBUTING.md">贡献指南<svg><use href="#external"/></svg></a>
+<a class="link" href="https://github.com/RightLoop/JianpuFlow/issues/new/choose">反馈问题<svg><use href="#arrow"/></svg></a>
+</div></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#top"><img src="./mark.svg" width="26" height="26" alt="">JianpuFlow</a>
+<a href="https://github.com/RightLoop/JianpuFlow/blob/main/LICENSE">MIT License</a>
+<a href="https://github.com/RightLoop/JianpuFlow/blob/main/README.en.md">English</a>
+<a href="https://github.com/RightLoop/JianpuFlow">GitHub</a></div></footer>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# Sim2MIDI 产品与技术方案
+# JianpuFlow 简谱有声 产品与技术方案
 
 方案 A · Windows 本地桌面应用 · 评审稿
 
@@ -8,7 +8,7 @@
 
 ## 1. 开源能力与缺口
 
-| 能力 | 已查到的依据 | Sim2MIDI 的决定 |
+| 能力 | 已查到的依据 | JianpuFlow 的决定 |
 |---|---|---|
 | 数字简谱图片、多声部 | [Dolce](https://github.com/lodebar2026/dolce) 说明支持四声部分离。[简谱识别说明](https://github.com/lodebar2026/dolce/blob/main/docs/实现/OMR-简谱识别.md) 记录了局部多声部、共用小节线和分组对齐 | 复用识别结果和原图坐标。钢琴双手配对、同手叠音、左右手不等节奏分别实测，按失败类型补齐 |
 | 左右手双行与分轨 | 同源的 [原琴简谱编辑器](https://github.com/StarryCosmosPiano/genshin-jianpu-editor) 有左右手声部、同步排版与分轨导出，另有[双手样谱](https://github.com/StarryCosmosPiano/genshin-jianpu-editor/blob/main/examples/piano-demo.jpwabc) | 参考声部映射和测试样例。文档没有证明图片能稳定自动分手。先验证 Dolce 原生能力，避免合并整套分支 |
@@ -49,7 +49,7 @@
 | 按实际演唱顺序展开的音符 | 反复、不同结尾、多段歌词，同一小节每次出现有独立记录 |
 | 录音中的秒数 | 每次演唱的字头、韵母、音符边界、实唱音高、校正量与手动标记 |
 
-工程建议用带版本号的 .sim2midi 文件封装原图、可编辑乐谱和上述关联信息。音频阶段加入原始录音、修音参数和可重建的预览。MIDI、MusicXML 为导出结果。修改音符、歌词或演唱顺序后，提示相关录音分段重新对齐，保留原始素材和可撤销记录。
+工程建议用带版本号的 .jianpuflow 文件封装原图、可编辑乐谱和上述关联信息。音频阶段加入原始录音、修音参数和可重建的预览。MIDI、MusicXML 为导出结果。修改音符、歌词或演唱顺序后，提示相关录音分段重新对齐，保留原始素材和可撤销记录。
 
 ## 4. 后续人声修音
 

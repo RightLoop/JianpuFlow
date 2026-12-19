@@ -24,7 +24,7 @@ function saveFile(name,buf,type) {
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type}));
   a.download=score.title+name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
-$('save').onclick=()=>saveFile('.sim2midi',JSON.stringify(score),'application/json');
+$('save').onclick=()=>saveFile('.jianpuflow',JSON.stringify(score),'application/json');
 $('export').onclick=()=>{
   modal('导出乐谱');
   if(data.issues.length) $('body').textContent='存在节拍或延音问题，超出小节的 MIDI 音符会截断。建议先校对。';
@@ -56,7 +56,7 @@ async function importFiles(list) {
   $('upload').disabled=true;
   try {
     const body=new FormData(); images.forEach(f=>body.append('image',f));
-    const r=await fetch('/recognize',{method:'POST',body,headers:{'X-Sim2MIDI':'1'}});
+    const r=await fetch('/recognize',{method:'POST',body,headers:{'X-JianpuFlow':'1'}});
     if(!r.ok) throw Error(await r.text());
     openScore(await r.json());notify('识别完成，请对照原图核对');
   } catch(e){notify(e.message)} finally {$('upload').disabled=false}

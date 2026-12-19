@@ -1,6 +1,7 @@
 """Local-only launcher and standalone score builder."""
 import argparse
 import io
+import base64
 import json
 import re
 import tempfile
@@ -22,8 +23,12 @@ BUSY = threading.Lock()
 def document(score):
     def read(file):
         return (WEB/file).read_text(encoding='utf8')
+    mark=(ROOT/"docs"/"mark.svg").read_text(encoding="utf8")
+    favicon=base64.b64encode(mark.encode("utf8")).decode("ascii")
     data=json.dumps(score,ensure_ascii=False).replace('<',r'\u003c')
     return (read('index.html').replace('/*CSS*/',read('style.css')+'\n'+read('vocal.css'))
+            .replace('<!--MARK-->',mark)
+            .replace('</title>','</title><link rel="icon" href="data:image/svg+xml;base64,'+favicon+'">')
             .replace('<!--VOCAL-->',read('vocal.html'))
             .replace('<!--ICONS-->',read('icons.svg'))
             .replace('/*DSP*/',read('dsp.js'))
@@ -88,7 +93,7 @@ class Studio(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if (not self.local() or self.path not in ('/recognize','/lyrics','/shutdown')
-                or self.headers.get('X-Sim2MIDI')!='1'
+                or self.headers.get('X-JianpuFlow')!='1'
                 or self.headers.get('Origin')!='http://'+self.headers['Host']):
             return self.answer(403,'仅允许本机页面访问')
         if not BUSY.acquire(False):
@@ -144,17 +149,17 @@ class Studio(BaseHTTPRequestHandler):
 
 
 def main():
-    ap=argparse.ArgumentParser()
+    ap=argparse.ArgumentParser(prog='jianpuflow',description='JianpuFlow · 简谱有声')
     ap.add_argument('folder',nargs='?',type=Path)
-    ap.add_argument('--project',type=Path,help='Open a saved .sim2midi project on the local server')
+    ap.add_argument('--project',type=Path,help='Open a saved .jianpuflow project on the local server')
     ap.add_argument('--output',type=Path)
     ap.add_argument('--no-browser',action='store_true')
     ap.add_argument('--port',type=int,default=0)
     args=ap.parse_args()
     score=None
     if args.project:
-        if args.folder or args.output or args.project.suffix.lower()!='.sim2midi':
-            ap.error('请单独指定一个 .sim2midi 工程')
+        if args.folder or args.output or args.project.suffix.lower() not in ('.jianpuflow','.sim2midi'):
+            ap.error('请指定一个 .jianpuflow 或旧版 .sim2midi 工程')
         score=json.loads(args.project.read_text(encoding='utf-8-sig'))
     if args.folder:
         paths=[p for p in args.folder.iterdir() if p.suffix.lower() in ('.png','.jpg','.jpeg')]
@@ -171,7 +176,7 @@ def main():
         (args.output/'preview.html').write_text(preview,encoding='utf8')
         demo=preview.replace('</html>', '<script>vocalPreview()</script></html>')
         (args.output/'vocal.html').write_text(demo,encoding='utf8')
-        (args.output/'score.sim2midi').write_text(json.dumps(score,ensure_ascii=False),encoding='utf8')
+        (args.output/'score.jianpuflow').write_text(json.dumps(score,ensure_ascii=False),encoding='utf8')
         print(len(score['bars']),'bars',score['warnings'])
         return
     with LocalStudio(('127.0.0.1',args.port),score) as server:
@@ -179,9 +184,9 @@ def main():
         print(url,flush=True)
         if not args.no_browser:
             webbrowser.open(url)
-        print('使用页面右上角的“退出”，或在此窗口按 Ctrl+C 停止工作室。',flush=True)
+        print('JianpuFlow · 简谱有声　使用页面右上角的“退出”，或在此窗口按 Ctrl+C 停止工作室。',flush=True)
         server.run()
-    print('工作室已退出。',flush=True)
+    print('JianpuFlow 已退出。',flush=True)
 
 
 if __name__=='__main__':

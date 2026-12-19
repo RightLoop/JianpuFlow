@@ -4,6 +4,7 @@
 /output/
 __pycache__/
 *.pyc
+*.jianpuflow
 *.sim2midi
 *.mid
 *.musicxml

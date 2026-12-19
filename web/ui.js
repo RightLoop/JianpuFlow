@@ -39,7 +39,7 @@ $('quit').onclick=()=>{
     $('confirmQuit').disabled=$('cancelQuit').disabled=$('close').disabled=true;
     $('confirmQuit').textContent='正在退出…';
     try{
-      const response=await fetch('/shutdown',{method:'POST',headers:{'X-Sim2MIDI':'1'}});
+      const response=await fetch('/shutdown',{method:'POST',headers:{'X-JianpuFlow':'1'}});
       if(!response.ok)throw Error(await response.text());
       vocal.reset();
       if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});

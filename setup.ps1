@@ -18,4 +18,4 @@ if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $hash) {
     throw 'Dolce CLI checksum mismatch. Check the archive in .local.'
 }
 Expand-Archive -LiteralPath $path -DestinationPath '.local\dolce' -Force
-Write-Host 'Sim2MIDI is ready. Run Start.cmd.'
+Write-Host 'JianpuFlow is ready. Run Start.cmd.'
