@@ -1,8 +1,39 @@
-# Sim2MIDI 1.0
+# Sim2MIDI · 简谱识别与简谱转 MIDI
 
-在 Windows 本机把印刷数字简谱识别成可编辑的左右手乐谱，校对歌词，试听并导出分轨 MIDI、MusicXML。导入独唱录音后，可以按乐谱修音并导出 WAV。优先适配带竖向连谱线、规整小节线和中间歌词的钢琴双行数字谱。
+把印刷的**数字简谱图片**转成可编辑、可播放的乐谱。你可以对照原图改音符和歌词，单独听钢琴左手或右手，再导出**双手分轨 MIDI** 或 **MusicXML**。如果手边有清唱录音，还可以按谱修音，导出 WAV。
 
-## 快速开始
+[下载 Windows 版](https://github.com/RightLoop/Sim2MIDI/releases/latest) · [打开示例文件](examples/paper-kite.json) · [参与开发](CONTRIBUTING.md) · [反馈问题](https://github.com/RightLoop/Sim2MIDI/issues/new/choose) · [English](README.en.md)
+
+Sim2MIDI converts **Jianpu (numbered musical notation)** images to MIDI and MusicXML. Edit lyrics, practice each piano hand separately, or tune a solo vocal against the score. Runs locally on Windows.
+
+![Sim2MIDI 双手简谱编辑器，左侧显示旋律、歌词和左手伴奏，右侧对照原谱修改音符](docs/score-editor.png)
+
+## 先试一首《纸风筝》
+
+1. 从[发布页](https://github.com/RightLoop/Sim2MIDI/releases/latest)下载名称以 `-Windows.zip` 结尾的压缩包，解压后双击 `Start.cmd`。需要 **Windows x64 和 Python 3.11–3.14**，首次启动会联网安装依赖。
+2. 将[《纸风筝》示例工程](examples/paper-kite.json)下载到本机。在工作室点“打开工程”，选择 `paper-kite.json`。这是直接用音符编写的四小节示例，包含右手旋律、左手伴奏和逐字歌词。
+3. 按空格播放，试试“左手独奏”。想把伴奏放进编曲软件，点“导出乐谱”并选择“钢琴左手 · MIDI”。
+4. 想听修音效果，打开“人声修音”，点“试听合成示例”，切换“原声”和“修后”。示例音频由程序根据前 18 个音现场合成，工程里没有人声录音。
+
+<details>
+<summary>查看合成音的音高对照图</summary>
+
+![目标音、合成原声与修后音高曲线](docs/pitch-editor.png)
+
+</details>
+
+## 哪些谱适合用它？
+
+最适合清晰、正向的钢琴双手简谱，左右手有连谱线，小节线规整，歌词排在两行之间。单行简谱目前只支持部分主旋律识别。复杂反复、转调和多段歌词建议逐处核对。图片识别和录音处理都在本机完成。
+
+## 一起改进 Sim2MIDI
+
+- **用谱子的人**可以[报告识别错误](https://github.com/RightLoop/Sim2MIDI/issues/new?template=recognition.md)。写清第几小节、哪只手、应当是什么音，就能帮助复现。欢迎用自己编写的几颗音符举例。
+- **写代码或文档的人**可以从[适合首次参与的任务](https://github.com/RightLoop/Sim2MIDI/labels/good%20first%20issue)开始。[贡献指南](CONTRIBUTING.md)列出了各模块的入口和测试方法。欢迎用中文或英文交流。
+
+项目采用 [MIT 许可证](LICENSE)。请勿在公开反馈里附上私人录音或含有原曲资料的工程。
+
+## 用自己的简谱图片生成 MIDI
 
 1. 使用 Windows x64 和 Python 3.11 至 3.14，确认终端中的 `python` 可用。
 2. 双击 `Start.cmd`。首次运行会创建项目内虚拟环境并联网安装依赖，下载校验 [Dolce CLI v0.9.1](https://github.com/lodebar2026/dolce/releases/tag/v0.9.1)。若安装中断，可用 PowerShell 运行 `.\setup.ps1` 重试。
@@ -29,7 +60,7 @@
 
 双击 `output/preview.html` 即可离线编辑、试听、导出，也可打开 `output/score.sim2midi`。`output/vocal.html` 会直接打开修音示例。导入新图片需从 `Start.cmd` 启动。输出目录中同名预览和工程会被覆盖。
 
-## 人声修音预览
+## 根据简谱给清唱修音
 
 1. 在乐谱里确认右手的演唱参考音，将不唱的伴奏标为“不唱”。点“人声修音”。没有录音时可先点“试用合成示例”，用谱中最多 18 个参考音合成一段音高略有偏差的旋律。
 2. 默认从有歌词的第一个音到最后一个音。录音只唱副歌时请先选择对应那一遍的首尾音。还可以手动设定移调和录音时间范围。
@@ -43,14 +74,14 @@
 
 按谱面歌词与识别字的先后顺序匹配，估计每个字的时间和整体移调，保留谱面原词。星号表示识别结果与谱面不同或缺失，同音字也会被标记。建议从有歌词的音开始，按一字一音录入，拖腔的续音留空。连续四个以上无词音暂按伴奏处理。重复段落、长转音、混有伴奏或临时改词时请核对位置。重新对齐会替换逐音校对结果，请先保存工程。
 
-两种模式都用 YIN 估计基频，用音高同步叠加调整稳定音的中心音高，单次最多移动 3.5 个半音。对音高不稳或缺乏有声帧的音保留原声。重新检测后偏差增加超过 10 音分的音会自动回退。界面统计包括有可靠测量且未手动跳过的带词音和续音。后续跟踪见 [#3](https://github.com/RightLoop/Sim2MIDI/issues/3)。
+两种模式都用 YIN 估计基频，用音高同步叠加调整稳定音的中心音高，单次最多移动 3.5 个半音。对音高不稳或缺乏有声帧的音保留原声。重新检测后偏差增加超过 10 音分的音会自动回退。界面统计包括有可靠测量且未手动跳过的带词音和续音。
 
 ## 实现和限制
 
 - [Dolce](https://github.com/lodebar2026/dolce) 作为外部程序读取调号、拍号、速度和歌词。针对印刷双手谱，用 OpenCV 根据连谱线和小节网格恢复左右手，在各拍识别纵向叠音、上下八度点、时值线、附点及三连音。按歌词行的位置推断音字对应。灰色续音依赖原图的颜色约定。普通单行谱仅支持部分 Dolce 123 语法，显示主旋律预览。
 - 双手路径针对规整、清晰、正向数字谱。复杂转调、临时变音、反复、声部交叉、不同字体、黑白续音和多段歌词仍需人工校对。拍数相符无法证明音高和文字无误。MIDI 在超拍时截断，少拍时留空，避免后续小节漂移。MusicXML 按双声部输出，不保留原排版。
 - 桌面入口使用 Python 本地服务和浏览器，乐谱试听采用 Web Audio 合成音。尚未打包原生桌面程序。
-- 源码按仓库 LICENSE 许可。第三方 CLI、字库、模型和 Python 包适用各自许可，仓库不附带二进制文件和测试曲谱。
+- 源码按仓库 LICENSE 许可。第三方 CLI、字库、模型和 Python 包适用各自许可，示例《纸风筝》的音符、文字及配图随本项目一起提供。第三方模型和个人测试资料不随仓库分发。
 
 ## 验证
 

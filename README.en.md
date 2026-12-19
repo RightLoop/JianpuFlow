@@ -1,0 +1,32 @@
+# Sim2MIDI · Jianpu to MIDI and MusicXML
+
+[中文说明](README.md) · [Windows download](https://github.com/RightLoop/Sim2MIDI/releases/latest) · [Sample score](examples/paper-kite.json) · [Contribute](CONTRIBUTING.md)
+
+Sim2MIDI is a local editor for **Jianpu**, the numbered musical notation also known as 简谱. It uses optical music recognition (OMR) to turn printed score images into editable notes. Check the notes against the original, listen to either piano hand, and export separate MIDI tracks or a MusicXML score.
+
+![Jianpu editor showing a two-hand piano score, lyrics and a crop of the source page](docs/score-editor.png)
+
+## Play a score
+
+1. On Windows x64, install Python 3.11–3.14 and check that `python` runs in a terminal. Extract the **Windows.zip** package from the [latest release](https://github.com/RightLoop/Sim2MIDI/releases/latest) and double-click `Start.cmd`. The first launch downloads dependencies. Keep the terminal open while using the app.
+2. The interface is in Chinese. Download [Paper Kite](examples/paper-kite.json), choose **打开工程** (Open project) and select the JSON file. This four-bar example was written directly as notes. It contains no recording.
+3. Press **Space** to play or pause. Click a note to edit it. Choose **导出乐谱** (Export score) for two-hand MIDI, either hand alone, the vocal melody, or MusicXML.
+4. Choose **保存工程** (Save project) to keep your edits. Use **退出** (Exit) and **确认退出** (Confirm) to stop the local server.
+
+For your own scores, drag in PNG or JPG images. Name the pages in reading order. Recognition works best on upright, printed two-hand piano Jianpu with aligned bar lines, a brace and lyrics between the rows. Single-line support is limited. Check repeats, ties, key changes and multiple verses by hand.
+
+## Try pitch correction with synthesized notes
+
+Open **人声修音** (Vocal tuning) and click **试听合成示例** (Try synthesized audio). Switch between **原声** (Original) and **修后** (Corrected). The app generates the sound from the melody. The green bars show target pitches, orange tracks the input and blue tracks the corrected output.
+
+![Pitch comparison using synthesized notes from Paper Kite](docs/pitch-editor.png)
+
+For a solo vocal, use a dry WAV recording up to 72 MB and 10 minutes. Optional Mandarin lyric alignment requires a one-time download. From the project folder, run `powershell -ExecutionPolicy Bypass -File .\setup-lyrics.ps1`, then start the app. Without the model, alignment uses pitch and timing. Review uncertain notes before exporting a mono WAV.
+
+Processing runs on your computer. Saved projects can embed source pages and the original audio. Keep personal projects out of public issues and pull requests.
+
+## Help improve recognition
+
+[Report a mismatch](https://github.com/RightLoop/Sim2MIDI/issues/new?template=recognition.md) with a measure number, hand, expected notes and actual result. You can use a short sequence you wrote yourself. For code or documentation, see [the contribution guide](CONTRIBUTING.md) and [good first issues](https://github.com/RightLoop/Sim2MIDI/labels/good%20first%20issue).
+
+The project uses the [MIT license](LICENSE). External dependencies, including [Dolce](https://github.com/lodebar2026/dolce) and the optional [sherpa-onnx Mandarin model](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models), have their own licenses.
