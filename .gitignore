@@ -8,4 +8,10 @@ __pycache__/
 *.mid
 *.musicxml
 *.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.aac
+*.webm
 *.log

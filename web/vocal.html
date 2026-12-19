@@ -1,0 +1,62 @@
+<section id="tuner" hidden>
+  <div class="v-heading">
+    <div><h1>人声修音</h1><div id="vTrack"></div></div>
+    <div class="space"></div>
+    <button id="vDemo" class="outline">试用合成示例</button>
+    <button id="vImport" class="green">＋ 导入干声</button>
+    <input type="file" id="vFile" accept="audio/*" hidden>
+  </div>
+  <div class="v-layout">
+    <div class="v-work">
+      <div class="v-chart">
+        <div class="v-head"><b>音高对照</b><span class="v-key">目标音</span><span class="v-key orig">原声</span><span class="v-key fixed">修后</span><div class="space"></div>
+          <button id="vLess" aria-label="缩小">−</button><button id="vMore" aria-label="放大">＋</button></div>
+        <div id="vGraph">
+          <canvas id="vCanvas" aria-label="音高时间轴"></canvas>
+          <div id="vWelcome"><strong>导入一段清唱，跟着乐谱校准音高</strong>
+          <p>建议使用单人干声 WAV。录音只在此设备上处理。</p>
+          <button class="outline" id="vTry">先听 18 个音的合成示例 →</button></div>
+        </div>
+        <div id="vTransport">
+          <button id="vPlay" class="green" disabled>▶</button><span id="vClock">00:00</span>
+          <input id="vSeek" type="range" aria-label="定位录音" min="0" max="1" value="0" step=".001" disabled>
+          <span id="vTotal">00:00</span>
+          <div class="v-ab"><button id="vDry" class="on">原声</button><button id="vWet" disabled>修后</button></div>
+        </div>
+      </div>
+      <div class="v-panel" id="vReview">
+        <div class="v-head"><strong>逐音校对</strong><div class="space"></div><span id="vStats">等待录音</span></div>
+        <div id="vList"></div>
+        <div id="vEdit" hidden>
+          <div class="v-head"><b id="vSelected"></b><span id="vDiff"></span><div class="space"></div><button id="vListen" class="outline">▶ 听选段</button></div>
+          <div class="v-fields">
+            <label>起点（秒）<input id="vIn" type="number" step=".01" min="0"></label>
+            <label>终点（秒）<input id="vOut" type="number" step=".01" min="0"></label>
+            <label class="tick"><input id="vBypass" type="checkbox"> 保留原声</label>
+            <button id="vApply" class="green">应用到此音</button>
+          </div>
+        </div>
+        <p class="v-hint">点击歌词定位。标为“待核对”的音会保留原声。时间边界按音高和节奏估算，尚未识别录音里的歌词。</p>
+      </div>
+    </div>
+    <div class="v-panel v-settings">
+      <strong>演唱范围</strong>
+      <label>从哪个音开始<select id="vFirst"></select></label>
+      <label>到哪个音结束<select id="vLast"></select></label>
+      <button id="vFrom" class="outline">从乐谱选中音开始</button>
+      <div class="v-fields">
+        <label>录音起点（秒）<input id="vBegin" type="number" min="0" step=".01" placeholder="自动"></label>
+        <label>录音终点（秒）<input id="vEnd" type="number" min="0" step=".01" placeholder="自动"></label>
+      </div>
+      <label>演唱移调<select id="vShift"></select></label>
+      <label class="tick"><input type="checkbox" id="vWarp" checked> 跟随实际演唱速度</label>
+      <button id="vAlign" class="outline" disabled>重新对齐</button>
+      <hr>
+      <div class="v-head"><strong>修音强度</strong><div class="space"></div><b id="vPct">75%</b></div>
+      <input type="range" id="vStrength" aria-label="修音强度" value="75" min="0" max="100">
+      <div class="v-head dim">原声<div class="space"></div>贴近目标</div>
+      <button id="vDownload" class="green" disabled>导出修音 WAV</button>
+      <p class="v-hint" id="vState" role="status">只唱了一段？请先选好首尾音。保存工程会包含导入的录音。</p>
+    </div>
+  </div>
+</section>

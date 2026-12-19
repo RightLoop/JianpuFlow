@@ -1,0 +1,47 @@
+#tuner{width:94%;max-width:1570px;margin:30px auto 70px}
+.v-heading,.v-head,.v-fields,#vTransport,.v-ab{display:flex;align-items:center;gap:12px}
+.v-heading{margin-bottom:22px;flex-wrap:wrap}
+#vTrack,#vStats,#vDiff,.v-hint{font-size:13px;color:#596d65;line-height:1.65}
+#vTrack{margin-top:6px;overflow-wrap:anywhere}
+.v-layout{display:grid;grid-template-columns:minmax(0,1fr) 304px;gap:20px;align-items:start}
+.v-chart,.v-panel{border-radius:15px;background:white;border:1px solid var(--faint);overflow:hidden}
+.v-panel{padding:20px}.v-chart>.v-head{padding:10px 20px}
+.v-head strong,.v-settings>strong,.v-chart b{font-size:16px}
+.v-key{display:flex;gap:6px;align-items:center;font-size:12px;color:#566860}
+.v-key:before{content:"";width:15px;height:8px;border-radius:3px;background:#c3e5d6}
+.v-key.orig:before,.v-key.fixed:before{height:3px;background:#de7438}
+.v-key.fixed:before{background:#2268c8}
+#vGraph{position:relative;background:#f8fbfa}
+#vCanvas{height:clamp(255px,37vh,460px);display:block;cursor:crosshair;width:100%}
+#vWelcome{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:15px;padding:20px}
+#vWelcome strong{font-size:20px}
+#vWelcome p{color:var(--muted)}#vTry{justify-self:center;color:var(--ink)}
+#vTransport{padding:13px 18px;font:13px Consolas,monospace;border-top:1px solid var(--faint)}
+#vPlay{border-radius:50%;width:42px;height:42px;padding:0}
+#vSeek{flex:1;cursor:pointer;padding:0}
+.v-ab{gap:2px;padding:3px;border:1px solid var(--faint);border-radius:9px}
+.v-ab button{font:14px "Microsoft YaHei";padding:6px 12px}
+.v-ab button.on{background:#deeee6;font-weight:600}
+.v-settings>label,.v-fields label{display:block;font-size:13px;color:#50655d;margin:14px 0 6px}
+.v-settings .tick{display:flex;margin:15px 0}
+.v-fields label:not(.tick){flex:1;min-width:0}
+.v-panel select,.v-fields input:not([type=checkbox]){display:block;width:100%;margin-top:6px;border-color:#dce2df;background:white;font-size:14px;color:#202e2a}
+.v-settings button{width:100%;margin-top:8px}
+.v-settings hr{border:none;border-top:1px solid var(--faint);margin:22px 0}
+#vStrength{padding:2px 0;width:100%;margin:15px 0 2px}
+#vDownload{margin:20px 0 4px}
+.v-hint{margin-top:14px}
+#vReview{margin-top:16px}
+#vList{display:flex;gap:5px;overflow:auto;padding:15px 0 10px}
+#vList:empty{display:none}
+#vList button{min-width:55px;background:#f3f6f5;line-height:1.6;font-size:17px;padding:6px}
+#vList button small{font:12px "Segoe UI";margin-top:3px}
+#vList button.uncertain{background:#fff3e3;color:#9c5106}
+#vList button.on{background:#e6f5ed;border-color:#37816b}
+#vList button.live{background:var(--ink);color:white}
+#vList button.live small{color:inherit}
+#vEdit{margin-top:10px}
+#vApply{align-self:end;margin-bottom:6px}
+#vPct{color:var(--ink)}
+#vState.error{color:#ae4814}
+@media(max-width:960px){.v-layout{grid-template-columns:minmax(0,1fr)}.v-fields,.v-head,#vTransport{flex-wrap:wrap}.v-fields label{min-width:80px}#vSeek{min-width:60px}}

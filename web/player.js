@@ -72,6 +72,10 @@ $('progress').onchange=()=>{
 };
 window.onkeydown=e=>{
   if(!score||$('modal').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(!$('tuner').hidden){
+    if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('vPlay').click()}
+    return;
+  }
   if(e.code==='Space'){e.preventDefault();play()}
   else if(e.ctrlKey&&['z','y'].includes(e.key)){e.preventDefault();$(e.key==='z'?'undo':'redo').click()}
   else if(/^[0-7]$/.test(e.key)&&current()){$('pitches').value=e.key;$('pitches').dispatchEvent(new Event('change'))}

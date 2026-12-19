@@ -23,9 +23,12 @@ def document(score):
     def read(file):
         return (WEB/file).read_text(encoding='utf8')
     data=json.dumps(score,ensure_ascii=False).replace('<',r'\u003c')
-    return (read('index.html').replace('/*CSS*/',read('style.css'))
+    return (read('index.html').replace('/*CSS*/',read('style.css')+'\n'+read('vocal.css'))
+            .replace('<!--VOCAL-->',read('vocal.html'))
+            .replace('/*DSP*/',read('dsp.js'))
+            .replace('/*WORKER*/',read('worker.js'))
             .replace('/*CORE*/',read('score.js'))
-            .replace('/*APP*/',read('app.js')+'\n'+read('player.js'))
+            .replace('/*APP*/',read('app.js')+'\n'+read('vocal.js')+'\n'+read('player.js'))
             .replace('__PROJECT__',data))
 
 
@@ -111,7 +114,10 @@ def main():
         if not score:
             ap.error('请提供包含图片的文件夹')
         args.output.mkdir(parents=True,exist_ok=True)
-        (args.output/'preview.html').write_text(document(score),encoding='utf8')
+        preview=document(score)
+        (args.output/'preview.html').write_text(preview,encoding='utf8')
+        demo=preview.replace('</html>', '<script>vocalPreview()</script></html>')
+        (args.output/'vocal.html').write_text(demo,encoding='utf8')
         (args.output/'score.sim2midi').write_text(json.dumps(score,ensure_ascii=False),encoding='utf8')
         print(len(score['bars']),'bars',score['warnings'])
         return

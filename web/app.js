@@ -32,7 +32,8 @@ $('export').onclick=()=>{
   action('可编辑乐谱 · MusicXML',()=>saveFile('.musicxml',musicXML(score),'application/xml'));
 };
 function openScore(s) {
-  validate(s); stop(); score=s; pos=[0,0,0]; page=time=0; undo=[];redo=[];
+  validate(s); stop(); vocal.reset(); score=s; pos=[0,0,0]; page=time=0; undo=[];redo=[];
+  $('vocalTab').disabled=false;
   $('export').disabled=$('save').disabled=false;
   $('empty').hidden=true; document.querySelector('main').hidden=document.querySelector('footer').hidden=false;
   render();window.scrollTo(0,0);
@@ -59,7 +60,12 @@ async function importFiles(list) {
 }
 $('files').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 window.ondragover=e=>e.preventDefault();
-window.ondrop=e=>{e.preventDefault();importFiles(e.dataTransfer.files)};
+window.ondrop=e=>{
+  e.preventDefault();
+  const file=e.dataTransfer.files[0];
+  if(file?.type.startsWith('audio/')&&score) vocal.load(file);
+  else importFiles(e.dataTransfer.files);
+};
 window.onpaste=e=>{if(e.clipboardData.files.length) importFiles(e.clipboardData.files)};
 
 const currentRow=()=>score.bars[pos[0]].hands[pos[1]];

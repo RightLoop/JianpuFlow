@@ -5,7 +5,7 @@
 <title>Sim2MIDI · 简谱工作室</title>
 <style>/*CSS*/</style>
 <header><div class="brand"><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#196453"/><path d="M8 20v-6m5 11V9m5 13V12m5 13V9m5 11v-6" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>Sim2MIDI</div>
-<span class="divider"></span><span class="dim wide">简谱工作室</span>
+<span class="divider"></span><button id="scoreTab" class="on">乐谱编辑</button><button id="vocalTab" disabled>人声修音</button>
 <div class="space"></div>
 <button id="upload">导入简谱</button><button id="load">打开工程</button>
 <button id="save" class="outline">保存工程</button>
@@ -17,6 +17,7 @@
 <p>拖入或粘贴图片，识别左右手和歌词。多页曲谱按文件名排序。</p>
 <button onclick="document.querySelector('#upload').click()" class="green">选择 PNG / JPG</button>
 </section>
+<!--VOCAL-->
 <main hidden>
 <div class="desk">
 <div class="headline"><div><h1 id="title"></h1><div id="summary"></div></div>
@@ -54,5 +55,6 @@
 <dialog id="modal"><button id="close" aria-label="关闭">×</button><h2 id="heading"></h2><div id="body"></div></dialog>
 <div id="notice" hidden></div>
 <script id="data" type="application/json">__PROJECT__</script>
+<script id="dsp">/*DSP*/</script><script id="task" type="text/plain">/*WORKER*/</script>
 <script>/*CORE*/</script><script>/*APP*/</script>
 </html>
