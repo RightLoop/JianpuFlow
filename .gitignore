@@ -1,0 +1,11 @@
+/.local/
+/.venv/
+/test/
+/output/
+__pycache__/
+*.pyc
+*.sim2midi
+*.mid
+*.musicxml
+*.wav
+*.log

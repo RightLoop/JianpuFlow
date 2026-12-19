@@ -1,0 +1,128 @@
+"""Local-only launcher and standalone score builder."""
+import argparse
+import io
+import json
+import re
+import tempfile
+import threading
+import webbrowser
+from email.parser import BytesParser
+from email.policy import default
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from PIL import Image
+
+from recognize import ROOT, recognize
+
+WEB = ROOT/'web'
+BUSY = threading.Lock()
+
+
+def document(score):
+    def read(file):
+        return (WEB/file).read_text(encoding='utf8')
+    data=json.dumps(score,ensure_ascii=False).replace('<',r'\u003c')
+    return (read('index.html').replace('/*CSS*/',read('style.css'))
+            .replace('/*CORE*/',read('score.js'))
+            .replace('/*APP*/',read('app.js')+'\n'+read('player.js'))
+            .replace('__PROJECT__',data))
+
+
+def check(data):
+    with Image.open(io.BytesIO(data)) as im:
+        if im.format not in ('JPEG','PNG') or im.width*im.height>24000000:
+            raise ValueError('仅支持 2400 万像素以内的 PNG、JPG')
+        im.verify()
+
+
+class Studio(BaseHTTPRequestHandler):
+    def answer(self, code, body, mime='text/plain'):
+        payload=body.encode('utf8')
+        self.send_response(code)
+        self.send_header('Content-Type',mime+'; charset=utf-8')
+        self.send_header('Content-Length',str(len(payload)))
+        self.send_header('Cache-Control','no-store')
+        self.send_header('X-Frame-Options','DENY')
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def local(self):
+        return self.headers.get('Host')==f'127.0.0.1:{self.server.server_port}'
+
+    def do_GET(self):
+        if not self.local() or self.path!='/':
+            return self.answer(404,'')
+        self.answer(200,self.server.home,'text/html')
+
+    def do_POST(self):
+        if (not self.local() or self.path!='/recognize'
+                or self.headers.get('X-Sim2MIDI')!='1'
+                or self.headers.get('Origin')!='http://'+self.headers['Host']):
+            return self.answer(403,'仅允许本机页面访问')
+        if not BUSY.acquire(False):
+            return self.answer(409,'正在识别，请稍后再试')
+        try:
+            size=int(self.headers.get('Content-Length',0))
+            if not 0<size<50*1024**2:
+                return self.answer(413,'图片合计需小于 50 MB')
+            prefix=('Content-Type: '+self.headers.get('Content-Type','')+'\r\n\r\n').encode()
+            msg=BytesParser(policy=default).parsebytes(prefix+self.rfile.read(size))
+            with tempfile.TemporaryDirectory() as folder:
+                paths=[]
+                for part in msg.iter_parts():
+                    if len(paths)>=20:
+                        raise ValueError('每次最多识别 20 页')
+                    buf=part.get_payload(decode=True)
+                    check(buf)
+                    ext='.png' if buf.startswith(b'\x89PNG') else '.jpg'
+                    p=Path(folder)/(str(len(paths))+ext)
+                    p.write_bytes(buf)
+                    paths.append(p)
+                if not paths:
+                    raise ValueError('请先选择图片')
+                score=recognize(paths)
+            self.answer(200,json.dumps(score,ensure_ascii=False),'application/json')
+        except (ValueError,RuntimeError) as err:
+            self.answer(400,str(err))
+        except Exception as err:
+            print(err)
+            self.answer(500,'无法识别，请检查图片或尝试分批导入')
+        finally:
+            BUSY.release()
+
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument('folder',nargs='?',type=Path)
+    ap.add_argument('--output',type=Path)
+    ap.add_argument('--no-browser',action='store_true')
+    ap.add_argument('--port',type=int,default=0)
+    args=ap.parse_args()
+    score=None
+    if args.folder:
+        paths=[p for p in args.folder.iterdir() if p.suffix.lower() in ('.png','.jpg','.jpeg')]
+        paths.sort(key=lambda p:[int(t) if t.isdigit() else t.lower() for t in re.split(r'(\d+)',p.name)])
+        if paths:
+            for p in paths:
+                check(p.read_bytes())
+            score=recognize(paths)
+    if args.output:
+        if not score:
+            ap.error('请提供包含图片的文件夹')
+        args.output.mkdir(parents=True,exist_ok=True)
+        (args.output/'preview.html').write_text(document(score),encoding='utf8')
+        (args.output/'score.sim2midi').write_text(json.dumps(score,ensure_ascii=False),encoding='utf8')
+        print(len(score['bars']),'bars',score['warnings'])
+        return
+    with ThreadingHTTPServer(('127.0.0.1',args.port),Studio) as server:
+        server.home=document(score)
+        url=f'http://127.0.0.1:{server.server_port}/'
+        print(url,flush=True)
+        if not args.no_browser:
+            webbrowser.open(url)
+        server.serve_forever()
+
+
+if __name__=='__main__':
+    main()

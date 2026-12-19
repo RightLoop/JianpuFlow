@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim2MIDI · 简谱工作室</title>
+<style>/*CSS*/</style>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#196453"/><path d="M8 20v-6m5 11V9m5 13V12m5 13V9m5 11v-6" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>Sim2MIDI</div>
+<span class="divider"></span><span class="dim wide">简谱工作室</span>
+<div class="space"></div>
+<button id="upload">导入简谱</button><button id="load">打开工程</button>
+<button id="save" class="outline">保存工程</button>
+<button id="export" class="green">导出 MIDI ﹀</button>
+<input id="files" type="file" accept="image/png,image/jpeg" multiple hidden>
+<input id="project" type="file" accept=".sim2midi,.json" hidden>
+</header>
+<section id="empty"><div class="mark">♫</div><h1>从一张数字简谱开始</h1>
+<p>拖入或粘贴图片，识别左右手和歌词。多页曲谱按文件名排序。</p>
+<button onclick="document.querySelector('#upload').click()" class="green">选择 PNG / JPG</button>
+</section>
+<main hidden>
+<div class="desk">
+<div class="headline"><div><h1 id="title"></h1><div id="summary"></div></div>
+<div class="space"></div><button id="check"></button></div>
+<div class="tools">
+<button id="undo" title="撤销 Ctrl+Z">↶ 撤销</button><button id="redo" title="重做 Ctrl+Y">↷ 重做</button>
+<span class="divider"></span><label>调号 1 = <select id="key"></select></label>
+<label>拍号 <select id="meter"></select></label>
+<button id="bulk">填入歌词</button><div class="space"></div>
+<button id="prev">‹</button><select id="page" aria-label="原谱页码"></select><button id="next">›</button>
+</div>
+<div class="paper" id="paper"></div>
+</div>
+<aside>
+<div class="asidehead"><strong>原图对照</strong><button id="expand">查看整页 ↗</button></div>
+<div class="clip"><canvas id="crop"></canvas></div>
+<div class="asidehead"><strong>编辑音符</strong><span id="where"></span></div>
+<div class="field"><span>音高</span><span class="dim">空格分隔和弦音</span></div>
+<input id="pitches" placeholder="如 1 3 5 或 0" autocomplete="off">
+<small>0 休止　1' 高八度　1, 低八度　#4 升音</small>
+<div class="pair"><label>时值<select id="length"></select></label><label>演唱音<select id="voice"></select></label></div>
+<label class="tick"><input id="tie" type="checkbox"> 与前音延音</label>
+<div class="field"><span>对应歌词</span><span class="dim">回车跳至下一音</span></div>
+<input id="word" placeholder="输入对应的字或音节" maxlength="30" autocomplete="off">
+<div class="pair"><button class="outline" id="add">＋ 插入音符</button><button id="del">删除音符</button></div>
+<p id="advice">点击简谱选音，按数字键改音。灰色音符表示延音，橙色文字为歌词。</p>
+</aside></main>
+<footer hidden>
+<button id="play" class="green" aria-label="播放">▶</button><button id="reset" title="回到开头">▮◀</button>
+<span id="clock"></span><input type="range" id="progress" min="0" step="1" value="0" aria-label="播放进度">
+<span id="total"></span><button id="loop" title="循环选中小节">循环</button>
+<select id="mode" aria-label="试听声部"><option value="both">双手合奏</option><option value="right">右手独奏</option><option value="left">左手独奏</option><option value="vocal">演唱旋律</option></select>
+<label><input id="bpm" type="number" min="20" max="320"> BPM</label>
+</footer>
+<dialog id="modal"><button id="close" aria-label="关闭">×</button><h2 id="heading"></h2><div id="body"></div></dialog>
+<div id="notice" hidden></div>
+<script id="data" type="application/json">__PROJECT__</script>
+<script>/*CORE*/</script><script>/*APP*/</script>
+</html>
