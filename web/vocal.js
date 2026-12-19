@@ -17,6 +17,7 @@ const vocal=(()=>{
   const length=()=>source?source.length/sr:0;
   const status=(text,error=false)=>{
     $('vState').classList.toggle('error',error);
+    $('vState').classList.toggle('busy',!error&&text.startsWith('正在'));
     $('vState').textContent=text;
   };
   function enable(){
@@ -28,7 +29,7 @@ const vocal=(()=>{
   }
   function pause(){
     if(playback){playback.onended=null;playback.stop();playback.disconnect();playback=null}
-    cancelAnimationFrame(animation);$('vPlay').textContent='▶';
+    cancelAnimationFrame(animation);$('vPlay').ariaPressed='false';$('vPlay').ariaLabel='播放录音';
   }
   function clearAnalysis(){
     transcript=null;recognizing=false;alignmentHint='';
@@ -40,11 +41,12 @@ const vocal=(()=>{
     switchMix(false);enable();redraw();
   }
   function reset(){
-    revision++;source=null;signature='';clearAnalysis();
+    revision++;source=null;signature='';clearAnalysis();document.body.classList.remove('tuning');
     $('tuner').hidden=true;$('scoreTab').classList.add('on');$('vocalTab').classList.remove('on');
   }
   function show(active){
     stop();pause();$('tuner').hidden=!active;
+    document.body.classList.toggle('tuning',active);
     document.querySelector('main').hidden=document.querySelector('footer').hidden=active;
     $('scoreTab').classList.toggle('on',!active);$('vocalTab').classList.toggle('on',active);
     window.scrollTo(0,0);
@@ -108,7 +110,7 @@ const vocal=(()=>{
       ranges=null;
     }
     pause();ready=false;dirty=false;enable();
-    status('正在本机分析音高与节奏，请稍候…');
+    status('正在对齐音高与节奏…');
     const task={notes:selected,ranges,options:opts,strength:+$('vStrength').value/100};
     if(!worker){
       const url=URL.createObjectURL(new Blob([$('dsp').textContent,'\n',$('matching').textContent,'\n',$('task').textContent],{type:'text/javascript'}));
@@ -134,8 +136,9 @@ const vocal=(()=>{
       const shift=r.notes[0].key-selected[0].key;
       const ratio=(r.notes.at(-1).end-r.notes[0].start)/(selected.at(-1).end-selected[0].start);
       const warning=ratio<.65||ratio>1.5||skipped>r.notes.length*.35;
-      status('移调 '+srLabel(shift)+' 半音，'+r.notes.length+' 个音，'+skipped+' 个待核对。'+
-        (warning?'录音与乐谱可能不匹配，请检查演唱范围。':'保存工程将包含原录音和校正设置。'),warning);
+      const result=(shift?'移调 '+srLabel(shift)+' 半音，':'')+'已对齐 '+r.notes.length+' 个音。';
+      status(result+(skipped?skipped+' 个音已保留原声，请核对。':'')+
+        (warning?'请检查录音与演唱范围是否一致。':''),warning);
       if(!ranges||elapsed===0&&index===0){index=0;elapsed=Math.max(0,r.notes[0].start-.35);windowStart=elapsed}
       enable();switchMix(true);persist();drawList();selectNote(index,false);
     };
@@ -144,7 +147,7 @@ const vocal=(()=>{
 
   async function decode(buffer,name,ranges=null,stale=false,imported=false){
     const token=++revision;
-    pause();status('正在解码音频…');
+    pause();status('正在读取录音…');
     try{
       // Preserve the duration. Use the source sample rate for standard PCM WAV.
       const head=new DataView(buffer);
@@ -225,7 +228,7 @@ const vocal=(()=>{
     const pcm=source;
     recognizing=true;enable();
     if(automatic)$('vStats').textContent='正在本机识别普通话歌词…';
-    status('正在本机识别普通话，录音不会发往外部服务…');
+    status('正在识别歌词，完成后自动对齐…');
     try{
       const response=await fetch('/lyrics',{method:'POST',body:source,
         headers:{'X-Sim2MIDI':'1','X-Sample-Rate':String(sr)}});
@@ -265,7 +268,8 @@ const vocal=(()=>{
     index=i;
     $('vList').querySelector('.on')?.classList.remove('on');
     const el=$('vList').children[i];el.classList.add('on');
-    $('vList').scrollLeft=el.offsetLeft-$('vList').children[0].offsetLeft-$('vList').clientWidth/2;
+    $('vList').scrollTo({left:el.offsetLeft-$('vList').children[0].offsetLeft-($('vList').clientWidth-el.offsetWidth)/2,
+      behavior:seek&&!reducedMotion()?'smooth':'instant'});
     $('vEdit').hidden=false;$('vSelected').textContent=tickText(n);
     $('vDiff').textContent=cents(n.cents)+' → '+cents(n.after);
     $('vIn').value=n.start.toFixed(3);$('vOut').value=n.end.toFixed(3);$('vBypass').checked=!!n.bypass;
@@ -286,6 +290,7 @@ const vocal=(()=>{
   function switchMix(isWet){
     const active=!!playback,until=playback?.until;
     wet=isWet;$('vDry').classList.toggle('on',!wet);$('vWet').classList.toggle('on',wet);
+    $('vDry').ariaPressed=String(!wet);$('vWet').ariaPressed=String(wet);
     if(active)listen(elapsed,until);
   }
   function listen(from,to=length()){
@@ -302,9 +307,9 @@ const vocal=(()=>{
     node.onended=()=>{
       if(playback!==node)return;
       playback=null;cancelAnimationFrame(animation);elapsed=to>=length()?0:from;
-      $('vPlay').textContent='▶';redraw();
+      $('vPlay').ariaPressed='false';$('vPlay').ariaLabel='播放录音';redraw();
     };
-    node.start(0,start,to-start);$('vPlay').textContent='Ⅱ';
+    node.start(0,start,to-start);$('vPlay').ariaPressed='true';$('vPlay').ariaLabel='暂停录音';
     const update=()=>{
       elapsed=Math.min(to,start+ctx.currentTime-at);redraw();
       animation=requestAnimationFrame(update);
@@ -337,7 +342,8 @@ const vocal=(()=>{
     }
     const g=canvas.getContext('2d');
     g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);
-    viewLen=Math.min(zoom,length()||zoom);
+    viewLen=Math.min(zoom*Math.min(1,Math.max(.36,(w-58)/820)),length()||zoom);
+    if(playback&&!reducedMotion()&&elapsed>windowStart+viewLen*.76)windowStart=elapsed-viewLen*.76;
     if(elapsed<windowStart||elapsed>=windowStart+viewLen)windowStart=elapsed-viewLen*.12;
     windowStart=clamp(windowStart,0,Math.max(0,length()-viewLen));
     const end=windowStart+viewLen;
@@ -371,11 +377,16 @@ const vocal=(()=>{
     }
     if(analysis){
       g.textAlign='center';g.font='bold 15px Microsoft YaHei';
+      let labelEnd=46;
       for(const n of visible){
         const active=n===analysis.notes[index];
         g.fillStyle=active?'#86c9ad':'#c3e5d6';
         g.fillRect(x(n.start),y(n.key)-dy*.44,Math.max(2,x(n.end)-x(n.start)-1),dy*.88);
-        g.fillStyle=n.safe?'#235c4f':'#9f571a';g.fillText(n.word||'–',x((n.start+n.end)/2),17);
+        const label=n.word||'–',center=x((n.start+n.end)/2),half=g.measureText(label).width/2;
+        if(center-half>labelEnd&&center+half<w-6){
+          g.fillStyle=n.safe?'#235c4f':'#9f571a';g.fillText(label,center,17);
+          labelEnd=center+half+2;
+        }
       }
       g.lineWidth=2;
       for(const [curve,color] of [[analysis.pitches,'#de7438'],[analysis.after,'#2268c8']]){
@@ -392,13 +403,19 @@ const vocal=(()=>{
       const current=analysis.notes.findIndex(n=>n.start<=elapsed&&n.end>elapsed);
       if(current!==live){
         $('vList').children[live]?.classList.remove('live');
-        $('vList').children[current]?.classList.add('live');live=current;
+        const el=$('vList').children[current];
+        el?.classList.add('live');live=current;
+        if(el&&playback){
+          const list=$('vList'),x=el.offsetLeft-list.children[0].offsetLeft;
+          if(x<list.scrollLeft||x+el.offsetWidth>list.scrollLeft+list.clientWidth)
+            list.scrollTo({left:x-list.clientWidth*.25,behavior:reducedMotion()?'instant':'smooth'});
+        }
       }
     }
     g.lineWidth=1.5;line(x(elapsed),25,x(elapsed),h-19,'#174b41');g.restore();
   }
   window.addEventListener('resize',redraw);
-  return {reset,load};
+  return {reset,load,pause};
 })();
 
 function vocalPreview(){

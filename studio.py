@@ -25,11 +25,12 @@ def document(score):
     data=json.dumps(score,ensure_ascii=False).replace('<',r'\u003c')
     return (read('index.html').replace('/*CSS*/',read('style.css')+'\n'+read('vocal.css'))
             .replace('<!--VOCAL-->',read('vocal.html'))
+            .replace('<!--ICONS-->',read('icons.svg'))
             .replace('/*DSP*/',read('dsp.js'))
             .replace('/*MATCH*/',read('matching.js'))
             .replace('/*WORKER*/',read('worker.js'))
             .replace('/*CORE*/',read('score.js'))
-            .replace('/*APP*/',read('app.js')+'\n'+read('vocal.js')+'\n'+read('player.js'))
+            .replace('/*APP*/','\n'.join(read(f) for f in ('app.js','vocal.js','ui.js','player.js')))
             .replace('__PROJECT__',data))
 
 
@@ -40,7 +41,30 @@ def check(data):
         im.verify()
 
 
+class LocalStudio(ThreadingHTTPServer):
+    def __init__(self, address, score):
+        self.closing=threading.Event()
+        self.home=document(score)
+        super().__init__(address,Studio)
+
+    def run(self):
+        try:
+            self.serve_forever(poll_interval=.15)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            self.closing.set()
+            # Let an active recognition finish and clean its temporary files.
+            with BUSY:
+                pass
+
+
 class Studio(BaseHTTPRequestHandler):
+    timeout=30
+
+    def log_request(self, code='-', size='-'):
+        pass
+
     def answer(self, code, body, mime='text/plain'):
         payload=body.encode('utf8')
         self.send_response(code)
@@ -48,8 +72,11 @@ class Studio(BaseHTTPRequestHandler):
         self.send_header('Content-Length',str(len(payload)))
         self.send_header('Cache-Control','no-store')
         self.send_header('X-Frame-Options','DENY')
-        self.end_headers()
-        self.wfile.write(payload)
+        try:
+            self.end_headers()
+            self.wfile.write(payload)
+        except ConnectionError:
+            pass  # The tab closed while recognition was running.
 
     def local(self):
         return self.headers.get('Host')==f'127.0.0.1:{self.server.server_port}'
@@ -60,13 +87,22 @@ class Studio(BaseHTTPRequestHandler):
         self.answer(200,self.server.home,'text/html')
 
     def do_POST(self):
-        if (not self.local() or self.path not in ('/recognize','/lyrics')
+        if (not self.local() or self.path not in ('/recognize','/lyrics','/shutdown')
                 or self.headers.get('X-Sim2MIDI')!='1'
                 or self.headers.get('Origin')!='http://'+self.headers['Host']):
             return self.answer(403,'仅允许本机页面访问')
         if not BUSY.acquire(False):
-            return self.answer(409,'正在识别，请稍后再试')
+            return self.answer(409,'正在识别，请等识别完成后再试。')
         try:
+            if self.server.closing.is_set():
+                return self.answer(503,'工作室正在退出。')
+            if self.path=='/shutdown':
+                self.server.closing.set()
+                self.answer(200,'工作室已退出')
+                # shutdown waits for serve_forever, so call it from this
+                # request thread, never from the server's main loop.
+                self.server.shutdown()
+                return
             size=int(self.headers.get('Content-Length',0))
             if self.path=='/lyrics':
                 import numpy as np
@@ -138,13 +174,14 @@ def main():
         (args.output/'score.sim2midi').write_text(json.dumps(score,ensure_ascii=False),encoding='utf8')
         print(len(score['bars']),'bars',score['warnings'])
         return
-    with ThreadingHTTPServer(('127.0.0.1',args.port),Studio) as server:
-        server.home=document(score)
+    with LocalStudio(('127.0.0.1',args.port),score) as server:
         url=f'http://127.0.0.1:{server.server_port}/'
         print(url,flush=True)
         if not args.no_browser:
             webbrowser.open(url)
-        server.serve_forever()
+        print('使用页面右上角的“退出”，或在此窗口按 Ctrl+C 停止工作室。',flush=True)
+        server.run()
+    print('工作室已退出。',flush=True)
 
 
 if __name__=='__main__':

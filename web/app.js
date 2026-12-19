@@ -7,6 +7,7 @@ function options(el, pairs, current) {
   el.replaceChildren(...pairs.map(([v,label])=>new Option(label,v,false,String(v)===String(current))));
 }
 function notify(msg,hold=false) {
+  $('notice').classList.toggle('busy',hold);
   clearTimeout(noticeTimer); $('notice').textContent=msg; $('notice').hidden=false;
   if(!hold) noticeTimer=setTimeout(()=>$('notice').hidden=true,4100);
 }
@@ -33,6 +34,8 @@ $('export').onclick=()=>{
 };
 function openScore(s) {
   validate(s); stop(); vocal.reset(); score=s; pos=[0,0,0]; page=time=0; undo=[];redo=[];
+  document.body.classList.add('loaded');
+  looping=false;$('loop').classList.remove('on');
   $('vocalTab').disabled=false;
   $('export').disabled=$('save').disabled=false;
   $('empty').hidden=true; document.querySelector('main').hidden=document.querySelector('footer').hidden=false;
@@ -62,11 +65,12 @@ $('files').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 window.ondragover=e=>e.preventDefault();
 window.ondrop=e=>{
   e.preventDefault();
+  if(exiting||$('modal').open)return;
   const file=e.dataTransfer.files[0];
-  if(file?.type.startsWith('audio/')&&score) vocal.load(file);
+  if(file?.type.startsWith('audio/')) return score?vocal.load(file):notify('请先打开乐谱，再导入录音。');
   else importFiles(e.dataTransfer.files);
 };
-window.onpaste=e=>{if(e.clipboardData.files.length) importFiles(e.clipboardData.files)};
+window.onpaste=e=>{if(!exiting&&!$('modal').open&&e.clipboardData.files.length) importFiles(e.clipboardData.files)};
 
 const currentRow=()=>score.bars[pos[0]].hands[pos[1]];
 const current=()=>currentRow()[pos[2]];
@@ -117,6 +121,7 @@ function drawPaper() {
   const ids=score.bars.flatMap((b,i)=>b.page===page?[i]:[]);
   let html='';
   const count=$('paper').clientWidth<650?1:2;
+  $('paper').dataset.columns=count;
   for(let offset=0;offset<ids.length;offset+=count){
     const group=ids.slice(offset,offset+count);
     const top=Math.max(82,...group.flatMap(i=>score.bars[i].hands[0].map(n=>n.pitches.length*30+45)));
@@ -128,7 +133,7 @@ function drawPaper() {
       html+='<div id="m'+i+'" class="measure '+(pos[0]===i?'current ':'')+(data.issues.some(a=>a[0]===i)?'bad':'')+'" style="min-width:'+minWidth+'px"><span class="number" data-at="'+i+'-0-0">'+String(i+1).padStart(2,'0')+'</span>';
       for(const [h,row] of b.hands.entries()){
         html+='<div class="row '+(h?'left':'')+'" style="grid-template-columns:'+columns+';height:'+(h?Math.max(80,...group.flatMap(j=>score.bars[j].hands[1].map(n=>n.pitches.length*30+22))):top)+'px">'+
-          (row.length?row.map((n,k)=>noteHTML(n,i,h,k,d=>points.indexOf(starts[h][k]+d)+1)).join(''):'<button data-at="'+i+'-'+h+'-0">＋ 补音</button>')+'</div>';
+          (row.length?row.map((n,k)=>noteHTML(n,i,h,k,d=>points.indexOf(starts[h][k]+d)+1)).join(''):'<button data-at="'+i+'-'+h+'-0">补音</button>')+'</div>';
       }
       html+='</div>';
     }
@@ -141,10 +146,24 @@ $('paper').onclick=e=>{
   const target=e.target.closest('[data-at]');
   if(target) select(target.dataset.at.split('-').map(Number));
 };
+new ResizeObserver(()=>{
+  const paper=$('paper');
+  if(!paper.clientWidth||!score||+paper.dataset.columns===(paper.clientWidth<650?1:2))return;
+  drawPaper();lastMark=null;
+  $('m'+pos[0])?.scrollIntoView({block:'nearest'});
+}).observe($('paper'));
 function select(p,focus=false){
+  const oldPage=page;
   stop();pos=p;page=score.bars[p[0]].page;
   time=p[0]*barTicks(score)+currentRow().slice(0,p[2]).reduce((a,n)=>a+n.ticks,0);
-  drawPaper();editor();clock();
+  if(page!==oldPage||!$('m'+p[0]))drawPaper();
+  else{
+    document.querySelector('.note.sel')?.classList.remove('sel');
+    document.querySelector('.measure.current')?.classList.remove('current');
+    $('n'+p.join('-'))?.classList.add('sel');
+    $('m'+p[0]).classList.add('current');
+  }
+  editor();clock();
   if(focus) $('m'+pos[0]).scrollIntoView({block:'center'});
 }
 function showPage(p){select([score.bars.findIndex(b=>b.page===p),0,0]);window.scrollTo(0,0)}
@@ -182,7 +201,7 @@ function render(){
   $('title').textContent=score.title;
   $('summary').textContent=score.pages.length+' 页原谱　/　'+score.bars.length+' 小节　/　'+data.lyrics.length+' 处歌词';
   const total=data.issues.length+score.warnings.length;
-  $('check').textContent=total?total+' 处待核对':'✓ 小节拍数相符';
+  $('check').textContent=total?total+' 处待核对':'查看校对结果';
   $('check').classList.toggle('alert',!!total);
   options($('key'),keys.map(k=>[k,k]),keys[tonic(score)]);
   options($('meter'),[...new Set(['4/4','3/4','2/4','6/8',score.meter])].map(k=>[k,k]),score.meter);

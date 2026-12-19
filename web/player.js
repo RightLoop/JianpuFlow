@@ -3,7 +3,7 @@ function clock(){
 }
 function stop(){
   if(bus){bus.disconnect();bus=null}
-  cancelAnimationFrame(frame);playing=false;$('play').textContent='▶';
+  cancelAnimationFrame(frame);playing=false;$('play').ariaPressed='false';$('play').ariaLabel='播放';
   document.querySelectorAll('.playing').forEach(n=>n.classList.remove('playing'));
 }
 function sound(e,when,duration){
@@ -32,7 +32,7 @@ function play(){
   const from=time,rate=ticksPerSec();
   const seq=data.events.filter(e=>e.end>from&&e.t<end&&(mode==='both'||(mode==='vocal'?e.vocal:e.h===(mode==='left'?1:0)))).sort((a,b)=>a.t-b.t);
   let next=0,bar=-1;
-  playing=true;$('play').textContent='Ⅱ';startTime=ctx.currentTime+.055;
+  playing=true;$('play').ariaPressed='true';$('play').ariaLabel='暂停';startTime=ctx.currentTime+.055;
   function step(){
     time=Math.max(from,from+(ctx.currentTime-startTime)*rate);
     if(time>=end){
@@ -47,7 +47,9 @@ function play(){
       bar=i;
       if(page!==score.bars[i].page){page=score.bars[i].page;drawPaper()}
       const rect=$('m'+i).getBoundingClientRect();
-      if(rect.bottom>innerHeight-72||rect.top<0)$('m'+i).scrollIntoView({block:'center',behavior:'smooth'});
+      const paper=$('paper').getBoundingClientRect();
+      if(rect.bottom>Math.min(innerHeight-72,paper.bottom)||rect.top<Math.max(68,paper.top))
+        $('m'+i).scrollIntoView({block:'center',behavior:reducedMotion()?'instant':'smooth'});
     }
     const ids=[];
     score.bars[i].hands.forEach((row,h)=>{
@@ -78,12 +80,12 @@ $('progress').onchange=()=>{
   page=score.bars[i].page;pos=[i,0,0];drawPaper();editor();$('m'+i).scrollIntoView({block:'center'});
 };
 window.onkeydown=e=>{
-  if(!score||$('modal').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(exiting||!score||$('modal').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(!$('tuner').hidden){
     if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('vPlay').click()}
     return;
   }
-  if(e.code==='Space'){e.preventDefault();play()}
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)play()}
   else if(e.ctrlKey&&['z','y'].includes(e.key)){e.preventDefault();$(e.key==='z'?'undo':'redo').click()}
   else if(/^[0-7]$/.test(e.key)&&current()){$('pitches').value=e.key;$('pitches').dispatchEvent(new Event('change'))}
 };

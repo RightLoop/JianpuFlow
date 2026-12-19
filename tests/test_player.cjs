@@ -4,9 +4,10 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 
 test('after vocal playback, start at note four and restart across three rests',()=>{
-  const elements={},wave={},played=[];
+  const elements={},wave={},played=[],scrolls=[];
   const noop=()=>{};
   const $=id=>elements[id]??={classList:{add:noop,remove:noop,toggle:noop},
+    scrollIntoView:opts=>scrolls.push(opts.behavior),
     getBoundingClientRect:()=>({top:0,bottom:100})};
   $('data').textContent='null';
   $('mode').value='both';
@@ -16,7 +17,7 @@ test('after vocal playback, start at note four and restart across three rests',(
     createOscillator:()=>({frequency:{},setPeriodicWave:w=>assert.equal(w,wave),
       connect:noop,start:t=>played.push(t),stop:noop})};
   const bar={page:0,hands:[Array(4).fill({ticks:480}),[]]};
-  const env={$,ctx,window:{},document:{querySelectorAll:()=>[]},innerHeight:800,
+  const env={$,ctx,window:{},document:{querySelectorAll:()=>[]},innerHeight:800,reducedMotion:()=>true,
     requestAnimationFrame:step=>step,cancelAnimationFrame:noop,fmtTime:String,
     score:{bars:[bar,bar]},page:0,barTicks:()=>1920,ticksPerSec:()=>480,
     playing:false,looping:false,pos:[0,0,3],time:1440,
@@ -37,4 +38,5 @@ test('after vocal playback, start at note four and restart across three rests',(
   }
   assert.ok($('progress').value>1920);
   assert.equal(played.length,3);
+  assert.deepEqual(scrolls,['instant','instant','instant']);
 });
