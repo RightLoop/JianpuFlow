@@ -91,6 +91,7 @@
 <button id="play" class="green" aria-label="播放"></button><button id="reset" title="回到开头" aria-label="回到开头"></button>
 <span id="clock"></span><input type="range" id="progress" min="0" step="1" value="0" aria-label="播放进度">
 <span id="total"></span><button id="loop" title="循环选中小节">循环</button>
+<button id="soundPanel" title="音色与音效"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v9m0 5v4M12 3v4m0 5v9m7-18v11m0 5v2"/><circle cx="5" cy="14.5" r="2.5"/><circle cx="12" cy="9.5" r="2.5"/><circle cx="19" cy="16.5" r="2.5"/></svg><span>音色与音效</span></button>
 <select id="mode" aria-label="试听声部"><option value="both">双手合奏</option><option value="right">右手独奏</option><option value="left">左手独奏</option><option value="vocal">演唱旋律</option></select>
 <label><input id="bpm" type="number" min="20" max="320"> BPM</label>
 </footer>
@@ -99,5 +100,6 @@
 <script id="data" type="application/json">__PROJECT__</script>
 <script id="dsp">/*DSP*/</script><script id="matching">/*MATCH*/</script>
 <script id="task" type="text/plain">/*WORKER*/</script>
+<script id="pianoTask" type="text/plain">/*PIANO_WORKER*/</script>
 <script>/*CORE*/</script><script>/*APP*/</script>
 </html>

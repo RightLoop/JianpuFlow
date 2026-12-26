@@ -1,0 +1,19 @@
+#soundPanel{color:var(--ink);background:var(--soft);font-size:13px;font-weight:600;white-space:nowrap}
+.tone-panel{font-size:14px}
+.tone-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin:8px 0 14px}
+.tone-grid label{min-width:0;color:var(--muted);font-size:13px}
+.tone-grid select{width:100%;display:block;color:var(--text);margin-top:6px;background:#f1f6f3;padding:9px}
+.tone-files,.tone-bottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tone-files button,.tone-bottom button{font-size:13px}
+#localPiano,#keepTone{color:var(--ink);padding-inline:4px}
+#toneHint{color:var(--muted);overflow-wrap:anywhere;margin-top:4px}
+#toneControls{padding:12px 0 0;margin:16px 0 0;border:0;border-top:1px solid var(--faint);min-width:0}
+#toneControls:disabled{opacity:.55}
+.tone-line{display:grid;align-items:center;grid-template-columns:86px 1fr 58px;gap:8px;min-height:38px;font-size:13px}
+.tone-line input{width:100%;padding:0;cursor:pointer}
+.tone-line output{font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+.tone-panel summary{cursor:pointer;color:var(--ink);font-size:13px;padding:10px 0}
+.tone-bottom{border-top:1px solid var(--faint);padding-top:16px;justify-content:flex-end;margin-top:10px}
+#keepTone{margin-right:auto}
+@media(max-width:800px){#soundPanel span{display:none}.tone-grid{grid-template-columns:1.2fr 1fr;gap:7px}}
+@media(max-width:570px){#loop{margin-left:0}#soundPanel{padding-inline:5px}.tone-bottom{gap:5px}.tone-bottom button{padding:8px}}

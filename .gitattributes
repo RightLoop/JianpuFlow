@@ -1,0 +1,2 @@
+# Preserve the generated bundle byte-for-byte, including spaces in template strings.
+web/vendor/piano-core.js -text -diff linguist-vendored

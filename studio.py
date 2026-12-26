@@ -15,6 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 from recognize import ROOT, recognize
+import soundfonts
 
 WEB = ROOT/'web'
 BUSY = threading.Lock()
@@ -26,7 +27,8 @@ def document(score):
     mark=(ROOT/"docs"/"mark.svg").read_text(encoding="utf8")
     favicon=base64.b64encode(mark.encode("utf8")).decode("ascii")
     data=json.dumps(score,ensure_ascii=False).replace('<',r'\u003c')
-    return (read('index.html').replace('/*CSS*/',read('style.css')+'\n'+read('vocal.css'))
+    worker='\n'.join(read(f) for f in ('vendor/piano-core.js','piano.js','piano-worker.js'))
+    return (read('index.html').replace('/*CSS*/',read('style.css')+'\n'+read('vocal.css')+'\n'+read('piano.css'))
             .replace('<!--MARK-->',mark)
             .replace('</title>','</title><link rel="icon" href="data:image/svg+xml;base64,'+favicon+'">')
             .replace('<!--VOCAL-->',read('vocal.html'))
@@ -35,7 +37,8 @@ def document(score):
             .replace('/*MATCH*/',read('matching.js'))
             .replace('/*WORKER*/',read('worker.js'))
             .replace('/*CORE*/',read('score.js'))
-            .replace('/*APP*/','\n'.join(read(f) for f in ('subtitles.js','review.js','app.js','subtitle-ui.js','vocal.js','ui.js','player.js')))
+            .replace('/*APP*/','\n'.join(read(f) for f in ('subtitles.js','review.js','app.js','subtitle-ui.js','vocal.js','ui.js','piano.js','piano-ui.js','player.js')))
+            .replace('/*PIANO_WORKER*/',worker.replace('</script',r'<\/script'))
             .replace('__PROJECT__',data))
 
 
@@ -87,20 +90,73 @@ class Studio(BaseHTTPRequestHandler):
         return self.headers.get('Host')==f'127.0.0.1:{self.server.server_port}'
 
     def do_GET(self):
+        if self.local() and self.path=='/pianos':
+            prefs=soundfonts.ROOT/'piano-preset.json'
+            return self.answer(200,json.dumps(dict(banks=soundfonts.installed(),
+                preset=prefs.read_text('utf8') if prefs.is_file() else '')),'application/json')
         if not self.local() or self.path!='/':
             return self.answer(404,'')
         self.answer(200,self.server.home,'text/html')
 
+    def piano(self):
+        size=int(self.headers.get('Content-Length',0))
+        if not 0<size<=256*1024:
+            return self.answer(400,'无效请求')
+        try:
+            request=json.loads(self.rfile.read(size))
+            if self.path=='/piano-preset':
+                if size>2048 or not isinstance(request,dict):
+                    return self.answer(400,'预设格式错误')
+                soundfonts.ROOT.mkdir(exist_ok=True)
+                (soundfonts.ROOT/'piano-preset.json').write_text(json.dumps(request),'utf8')
+                return self.answer(200,'已保存')
+            key=request['bank']
+            if key not in soundfonts.BANKS:
+                return self.answer(400,'未知音源')
+            if self.path=='/piano-install':
+                soundfonts.install(key)
+                return self.answer(200,'已安装')
+            parts=soundfonts.piano_parts(key,request['pairs'])
+            src=(soundfonts.FONTS/(key+'.sf2')).open('rb')
+        except Exception as err:
+            print(err)
+            return self.answer(400,'音源不可用，请检查网络和本机音色包。')
+        with src:
+            try:
+                self.send_response(200)
+                self.send_header('Content-Type','application/octet-stream')
+                self.send_header('Cache-Control','no-store')
+                self.send_header('Content-Length',str(sum(p[1] if isinstance(p,tuple) else len(p) for p in parts)))
+                self.end_headers()
+                for part in parts:
+                    if isinstance(part,tuple):
+                        offset,length=part
+                        src.seek(offset)
+                        while length:
+                            chunk=src.read(min(1024**2,length))
+                            if not chunk:
+                                return
+                            self.wfile.write(chunk)
+                            length-=len(chunk)
+                    else:
+                        self.wfile.write(part)
+            except ConnectionError:
+                pass
+
     def do_POST(self):
-        if (not self.local() or self.path not in ('/recognize','/lyrics','/shutdown')
+        if (not self.local() or self.path not in ('/recognize','/lyrics','/shutdown','/piano','/piano-install','/piano-preset')
                 or self.headers.get('X-JianpuFlow')!='1'
                 or self.headers.get('Origin')!='http://'+self.headers['Host']):
             return self.answer(403,'仅允许本机页面访问')
+        if self.path=='/piano':
+            return self.piano()
         if not BUSY.acquire(False):
-            return self.answer(409,'正在识别，请等识别完成后再试。')
+            return self.answer(409,'正在识别或安装音色，请稍后再试。')
         try:
             if self.server.closing.is_set():
                 return self.answer(503,'工作室正在退出。')
+            if self.path in ('/piano-install','/piano-preset'):
+                return self.piano()
             if self.path=='/shutdown':
                 self.server.closing.set()
                 self.answer(200,'工作室已退出')

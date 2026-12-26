@@ -28,7 +28,7 @@
 在 Windows 上运行 `Start.cmd` 安装依赖。只改 JavaScript 算法时，可以用 Node.js 直接运行相应测试。
 
 ```powershell
-node --test tests/test_score.cjs tests/test_vocal.cjs tests/test_matching.cjs tests/test_player.cjs tests/test_subtitles.cjs tests/test_review.cjs
+node --test tests/test_score.cjs tests/test_vocal.cjs tests/test_matching.cjs tests/test_player.cjs tests/test_subtitles.cjs tests/test_review.cjs tests/test_piano.cjs
 .venv\Scripts\python -m unittest discover -s tests -v
 ```
 

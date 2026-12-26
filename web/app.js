@@ -28,6 +28,7 @@ $('save').onclick=()=>saveFile('.jianpuflow',JSON.stringify(score),'application/
 $('export').onclick=()=>{
   modal('导出乐谱');
   if(data.issues.length) $('body').textContent='存在节拍或延音问题，超出小节的 MIDI 音符会截断。建议先校对。';
+  action('钢琴伴奏 · 立体声 WAV',()=>piano.exportDialog());
   for(const [mode,label] of [['both','双手分轨'],['right','钢琴右手'],['left','钢琴左手'],['vocal','演唱参考']])
     action(label+' · MIDI',()=>saveFile('-'+mode+'.mid',midi(score,mode),'audio/midi'));
   action('可编辑乐谱 · MusicXML',()=>saveFile('.musicxml',musicXML(score),'application/xml'));
@@ -35,6 +36,7 @@ $('export').onclick=()=>{
 function openScore(s) {
   validate(s); stop(); vocal.reset(); score=s; pos=[0,0,0]; page=time=0; undo=[];redo=[];
   ScoreReview.init(score);
+  piano.open(score);
   document.body.classList.add('loaded');
   looping=false;$('loop').classList.remove('on');
   $('vocalTab').disabled=false;

@@ -2,6 +2,7 @@ function clock(){
   $('clock').textContent=fmtTime(time/ticksPerSec());$('progress').value=time;
 }
 function stop(){
+  if(typeof piano!=='undefined')piano.cancel();
   if(bus){bus.disconnect();bus=null}
   cancelAnimationFrame(frame);playing=false;$('play').ariaPressed='false';$('play').ariaLabel='播放';
   document.querySelectorAll('.playing').forEach(n=>n.classList.remove('playing'));
@@ -20,9 +21,10 @@ function resumeAudio(){
   if(!ctx||ctx.state==='closed')ctx=new AudioContext();
   ctx.resume();
 }
-function play(){
+function play(basic=false){
   if(playing){stop();return}
   resumeAudio();
+  if(typeof piano!=='undefined')piano.cancel();
   // Vocal playback may already have created the shared context without a synth.
   ctx.wave??=ctx.createPeriodicWave(new Float32Array(7),Float32Array.from([0,1,.39,.16,.105,.055,.027]));
   bus=ctx.createGain();bus.connect(ctx.destination);
@@ -30,15 +32,23 @@ function play(){
   if(looping) time=pos[0]*span;
   if(time>=end) time=0;
   const from=time,rate=ticksPerSec();
+  const sampled=basic!==true&&typeof piano!=='undefined'&&piano.enabled();
   const seq=data.events.filter(e=>e.end>from&&e.t<end&&(mode==='both'||(mode==='vocal'?e.vocal:e.h===(mode==='left'?1:0)))).sort((a,b)=>a.t-b.t);
   let next=0,bar=-1;
   playing=true;$('play').ariaPressed='true';$('play').ariaLabel='暂停';startTime=ctx.currentTime+.055;
+  if(sampled){
+    startTime=Infinity;
+    piano.start({from,end,mode,rate,span},()=>{stop();play(true)});
+  }
   function step(){
     time=Math.max(from,from+(ctx.currentTime-startTime)*rate);
     if(time>=end){
-      stop();time=looping?pos[0]*span:0;clock();if(looping) play();return;
+      if(!sampled||looping||piano.finished()){
+        stop();time=looping?pos[0]*span:0;clock();if(looping) play();return;
+      }
+      time=end;clock();frame=requestAnimationFrame(step);return;
     }
-    while(next<seq.length && seq[next].t<time+rate*.45){
+    while(!sampled&&next<seq.length && seq[next].t<time+rate*.45){
       const e=seq[next++],begin=Math.max(e.t,from,time);
       if(e.end>begin)sound(e,startTime+(begin-from)/rate,(Math.min(end,e.end)-begin)/rate);
     }

@@ -17,6 +17,12 @@ For a quick preview, open `docs/index.html` from the extracted folder. Click any
 
 For your own scores, drag in PNG or JPG images. Name the pages in reading order. Recognition works best on upright, printed two-hand piano Jianpu with aligned bar lines, a brace and lyrics between the rows. Single-line support is limited. Check repeats, ties, key changes and multiple verses by hand.
 
+## Play sampled pianos and export stereo WAV
+
+Start the local studio, open a score and click **音色与音效**. Choose **自然钢琴** to install Salamander Grand Piano once (296 MiB download, about 1.18 GiB unpacked). Until a bank is available the editor uses the basic synth. Other presets use Kawai Upright Piano KW or Yamaha Disklavier Pro. A standalone HTML file can load a local SF2 with **打开本地 SF2**. Choose the file again after reopening the project.
+
+Adjust both hands, dynamics, sustain, stereo width, room, EQ and compression while listening. **保存为我的预设** saves a default for new scores. Choose **导出 WAV** to render the full score or one part to stereo PCM at 44.1 or 48 kHz, 16 or 24 bit. Dry export keeps dynamics, sustain and hand levels. Piano export excludes recorded vocals. See [bank credits and licenses](web/vendor/README.md) before sharing your render.
+
 ## Align lyrics from SRT
 
 Click **待核对** to review recognition warnings. Select a location, compare the note against the source, and choose **确认无误** to accept it or **有误，去修改** to correct it. Save the project to retain review progress. Editing a confirmed note reopens its review.

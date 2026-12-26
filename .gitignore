@@ -10,6 +10,8 @@ __pycache__/
 *.mid
 *.musicxml
 *.wav
+*.sf2
+*.sf3
 !/docs/paper-kite-before.wav
 !/docs/paper-kite-after.wav
 *.mp3

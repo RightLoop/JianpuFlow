@@ -48,6 +48,17 @@ JianpuFlow converts **Jianpu (numbered musical notation)** images to MIDI and Mu
 
 旧版 `.sim2midi` 工程可以直接打开，保存时会下载新的 `.jianpuflow` 文件，原文件保留。命令行也可用 `.\jianpuflow.cmd --project 路径\曲目.jianpuflow` 打开工程。
 
+## 换钢琴音色，导出立体声伴奏
+
+用本版本的 `Start.cmd` 启动工作室，打开乐谱，点底部的 **音色与音效**。第一次建议选 **自然钢琴**，下载 Salamander Grand Piano，约 296 MiB，解压后约 1.18 GiB。建议预留 2 GB 空间。安装前可以用基础合成音试听。工作室把音色存在本机，安装后可离线使用。
+
+- **校谱** 用 Kawai 立式钢琴，关闭踏板和混响，方便检查音头。**流行伴奏** 用 Yamaha Disklavier Pro。**自然钢琴、抒情弹唱、音乐厅** 都用 Salamander。切换预设会同时切换音色，可以再单独更换。
+- 点 **试听乐谱**，调节左右手音量、表现力、延音、混响和立体声宽度。高级设置可调三段均衡和压缩。**保存为我的预设** 会应用到新谱。**保存工程** 会保留这份谱的设置。
+- 点 **导出 WAV**，选择双手、单手或演唱参考音，默认输出 48 kHz、24 位立体声，也支持 44.1 kHz 和 16 位。**纯净音色** 保留力度、延音和左右手音量，跳过混响、均衡、宽度和压缩。导出包含完整乐谱和尾音，不包含清唱。MIDI 文件不包含这些声音效果。
+- 独立 HTML 页面可用 **打开本地 SF2**，重新打开工程时需要再次选择文件。多乐器 SF2 优先使用第一个钢琴音色（bank 0、program 0），找不到则使用第一个音色。
+
+内置下载来自 [FreePats](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html)。Salamander 和 YDP 按 CC BY 3.0 提供，Upright Piano KW 按 CC0 提供。公开分享前请查看[音色署名、版本和使用说明](web/vendor/README.md)。音色包不随程序分发。
+
 ## 校对印刷歌词和导入 SRT
 
 重新导入原图，点右手音符，右侧“原图对照”会框出对应的歌词。程序按谱行和声部处理段号、空位与延音，整行缺字时会尝试用本地 OCR 补读。旧工程不会自动重识别，建议保留原件。旧环境如果提示缺少 ONNX Runtime，重新运行 `setup.ps1` 即可使用随 Dolce 安装的文字识别模型。
@@ -98,13 +109,13 @@ JianpuFlow converts **Jianpu (numbered musical notation)** images to MIDI and Mu
 
 - [Dolce](https://github.com/lodebar2026/dolce) 作为外部程序读取调号、拍号、速度和歌词。针对印刷双手谱，用 OpenCV 根据连谱线和小节网格恢复左右手，在各拍识别纵向叠音、上下八度点、时值线、附点及三连音。按歌词行的位置推断音字对应。灰色续音依赖原图的颜色约定。普通单行谱仅支持部分 Dolce 123 语法，显示主旋律预览。
 - 双手路径针对规整、清晰、正向数字谱。复杂转调、临时变音、反复、声部交叉、不同字体、黑白续音和多段歌词仍需人工校对。拍数相符无法证明音高和文字无误。MIDI 在超拍时截断，少拍时留空，避免后续小节漂移。MusicXML 按双声部输出，不保留原排版。
-- 桌面入口使用 Python 本地服务和浏览器，乐谱试听采用 Web Audio 合成音。尚未打包原生桌面程序。
+- 桌面入口使用 Python 本地服务和浏览器。采样钢琴使用 SpessaSynth Core 在本机渲染，基础合成音使用 Web Audio。尚未打包原生桌面程序。
 - 源码按仓库 LICENSE 许可。第三方 CLI、字库、模型和 Python 包适用各自许可，示例《纸风筝》的音符、文字及配图随本项目一起提供。第三方模型和个人测试资料不随仓库分发。
 
 ## 验证
 
 ```powershell
-node --test tests/test_score.cjs tests/test_vocal.cjs tests/test_matching.cjs tests/test_player.cjs tests/test_subtitles.cjs tests/test_review.cjs
+node --test tests/test_score.cjs tests/test_vocal.cjs tests/test_matching.cjs tests/test_player.cjs tests/test_subtitles.cjs tests/test_review.cjs tests/test_piano.cjs
 .venv\Scripts\python -m unittest discover -s tests -v
 ```
 
