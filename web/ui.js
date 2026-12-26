@@ -61,7 +61,8 @@ $('modal').oncancel=e=>{if(exiting)e.preventDefault()};
 window.addEventListener('dragover',e=>{
   if(exiting||$('modal').open||!e.dataTransfer.types.includes('Files'))return;
   const audio=[...e.dataTransfer.items].some(item=>item.type.startsWith('audio/'));
-  $('dropHint').textContent=audio?(score?'松开以导入录音':'请先打开乐谱'):'松开以导入简谱图片';
+  $('dropHint').textContent=audio?(score?'松开以导入录音':'请先打开乐谱'):
+    score&&$('tuner').hidden?'松开以导入简谱图片或 SRT 歌词':'松开以导入简谱图片';
   $('dropHint').hidden=false;
 });
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('dropHint').hidden=true});

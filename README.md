@@ -48,6 +48,16 @@ JianpuFlow converts **Jianpu (numbered musical notation)** images to MIDI and Mu
 
 旧版 `.sim2midi` 工程可以直接打开，保存时会下载新的 `.jianpuflow` 文件，原文件保留。命令行也可用 `.\jianpuflow.cmd --project 路径\曲目.jianpuflow` 打开工程。
 
+## 校对印刷歌词和导入 SRT
+
+重新导入原图，点右手音符，右侧“原图对照”会框出对应的歌词。程序按谱行和声部处理段号、空位与延音，整行缺字时会尝试用本地 OCR 补读。旧工程不会自动重识别，建议保留原件。旧环境如果提示缺少 ONNX Runtime，重新运行 `setup.ps1` 即可使用随 Dolce 安装的文字识别模型。
+
+在乐谱编辑页点 **导入 SRT** 或拖入一个 `.srt` 文件。默认参考已有歌词、原图字位和时间，利用能对上的句首估计前奏时差与速度差。全程在本机处理。
+
+- 没有谱面歌词时，先检查 BPM。选“按字幕时间”可以手动调整偏移，正数往后移。也可先点第一个演唱音，再选“首字对准选中的右手音”。
+- 预览里每个字下方是简谱音，划掉的是原字。勾选需要修改的句子，再点“应用所选歌词”。未匹配的字不写入，缺字句默认不选。应用后可撤销，保存工程即可保留结果。已经导入录音时，请重新对齐。
+- 适合单语、按句计时的中文歌词。默认一字对应一个右手演唱音，已有的一音多字会保留分组。字幕没有逐字时间，遇到拖腔、不同版本的反复段、双语字幕或字幕里的署名行，请对照原谱核对或取消勾选。
+
 ## 保存与退出
 
 点右上角“退出”会暂停试听。需要保留修改时，点“保存工程”并确认浏览器已下载文件，再点“确认退出”。这会停止本次启动的本机服务，连接它的其他标签页也会断开。正在识别时请等任务结束再试。出现“工作室已退出”后即可关闭标签页。
@@ -92,7 +102,7 @@ JianpuFlow converts **Jianpu (numbered musical notation)** images to MIDI and Mu
 ## 验证
 
 ```powershell
-node --test tests/test_score.cjs tests/test_vocal.cjs tests/test_matching.cjs tests/test_player.cjs
+node --test tests/test_score.cjs tests/test_vocal.cjs tests/test_matching.cjs tests/test_player.cjs tests/test_subtitles.cjs
 .venv\Scripts\python -m unittest discover -s tests -v
 ```
 

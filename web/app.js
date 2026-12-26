@@ -67,6 +67,7 @@ window.ondrop=e=>{
   e.preventDefault();
   if(exiting||$('modal').open)return;
   const file=e.dataTransfer.files[0];
+  if(file&&/\.srt$/i.test(file.name))return loadSubtitles(file);
   if(file?.type.startsWith('audio/')) return score?vocal.load(file):notify('请先打开乐谱，再导入录音。');
   else importFiles(e.dataTransfer.files);
 };
@@ -184,6 +185,11 @@ function editor(){
     const pen=c.getContext('2d');pen.drawImage(img,pad-x,up-y);
     if(n?.x) {
       pen.fillStyle='#00a47726';pen.fillRect(n.x-x+pad-17,0,34,c.height);
+      if(!pos[1]&&Array.isArray(n.lyricBox)&&n.lyricBox.every(Number.isFinite)){
+        const [lx,ly,w,h]=n.lyricBox;
+        pen.strokeStyle='#08745f';pen.lineWidth=3;
+        pen.strokeRect(lx-x+pad-4,ly-y+up-4,w+8,h+8);
+      }
     }
   };
   img.src=score.pages[b.page];
@@ -213,7 +219,15 @@ function render(){
 }
 $('check').onclick=()=>{
   modal('校对清单');
-  $('body').textContent=score.warnings.join(' · ')||(!data.issues.length?'小节拍数相符。音高、歌词和演唱旋律仍需对照原图检查。':'');
+  if(!score.warnings.length&&!data.issues.length)$('body').textContent='小节拍数相符。音高、歌词和演唱旋律仍需对照原图检查。';
+  for(const message of score.warnings){
+    const match=/^第 \d+ 页第 (\d+) 小节 · 右手第 (\d+) 个音/.exec(message);
+    const i=match?Number(match[1])-1:-1,k=match?Number(match[2])-1:-1;
+    if(score.bars[i]?.hands[0][k])action(message,()=>select([i,0,k],true));
+    else{
+      const p=document.createElement('p');p.textContent=message;$('body').append(p);
+    }
+  }
   for(const [i,h,msg] of data.issues) action('第 '+(i+1)+' 小节 · '+(h?'左手':'右手')+' · '+msg,()=>select([i,h,0],true));
 };
 for(const k of ['bpm','key','meter']) $(k).onchange=e=>change(()=>score[k]=k==='bpm'?Math.min(320,Math.max(20,+e.target.value)):e.target.value);

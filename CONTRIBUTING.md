@@ -15,7 +15,8 @@
 
 | 任务 / Task | 入口 / Files |
 | --- | --- |
-| 双手谱识别、时值和歌词 / Recognition | [recognize.py](recognize.py) |
+| 双手谱识别、时值和歌词 / Recognition | [recognize.py](recognize.py) · [score_lyrics.py](score_lyrics.py) |
+| SRT 字幕对齐 / Subtitle alignment | [web/subtitles.js](web/subtitles.js) · [web/subtitle-ui.js](web/subtitle-ui.js) |
 | 时间轴、MIDI、MusicXML / Timeline and export | [web/score.js](web/score.js) |
 | 乐谱编辑和播放 / Editing and playback | [web/app.js](web/app.js), [web/player.js](web/player.js) |
 | 普通话识别与歌词对齐 / Mandarin alignment | [lyrics.py](lyrics.py), [web/matching.js](web/matching.js) |
@@ -27,7 +28,7 @@
 在 Windows 上运行 `Start.cmd` 安装依赖。只改 JavaScript 算法时，可以用 Node.js 直接运行相应测试。
 
 ```powershell
-node --test tests/test_score.cjs tests/test_vocal.cjs tests/test_matching.cjs tests/test_player.cjs
+node --test tests/test_score.cjs tests/test_vocal.cjs tests/test_matching.cjs tests/test_player.cjs tests/test_subtitles.cjs
 .venv\Scripts\python -m unittest discover -s tests -v
 ```
 

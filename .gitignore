@@ -6,6 +6,7 @@ __pycache__/
 *.pyc
 *.jianpuflow
 *.sim2midi
+*.srt
 *.mid
 *.musicxml
 *.wav

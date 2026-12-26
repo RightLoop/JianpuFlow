@@ -3,11 +3,12 @@ import base64
 import re
 import subprocess
 import tempfile
-from collections import Counter
 from pathlib import Path
 
 import cv2
 import numpy as np
+
+from score_lyrics import clean_line, melody_lines, lyric_cells, assign_lines
 
 ROOT = Path(__file__).resolve().parent
 ENGINE = ROOT / '.local/dolce/dolce-cli-0.9.1-win32-x64/dolce.exe'
@@ -110,7 +111,7 @@ def read_row(gray, components, top, bottom, borders, unit, right):
     return measures
 
 
-def paired(image, lyrics, warnings, page):
+def paired(image, lyrics, warnings, page, bar_offset=0):
     gray = image.max(axis=2)
     components = cv2.connectedComponentsWithStats((gray < 180).astype('uint8'))[2][1:].tolist()
     width = gray.shape[1]
@@ -118,6 +119,7 @@ def paired(image, lyrics, warnings, page):
     groups = [(x,y,w,h) for x,y,w,h,a in components if x<width*.28 and
               h>width*.085 and 20*w<h and a>.91*w*h]
     result = []
+    rows = []
     last_bottom = 0
     for left,top,thick,height in sorted(groups,key=lambda g:g[1]):
         bottom = top + height
@@ -135,28 +137,15 @@ def paired(image, lyrics, warnings, page):
         last_bottom = bottom
         if not any(hands[0]) or not any(hands[1]):
             continue
-        band = image[round(top+3.40*unit):round(top+4.39*unit)]
-        colored = (band[:,:,2].astype(int)-band[:,:,0] > 55)
-        # A grey / black lyric line can occupy the same slot in a printout.
-        # Require several columns of ink so isolated octave dots don't qualify.
-        if not colored.any() and lyrics:
-            ink=band.max(axis=2)<186
-            if ink.sum()>.12*unit**2 and height>8.6*unit:
-                colored=ink
-        if colored.any():
-            if lyrics:
-                words = lyrics.pop(0)
-                notes = [n for bar in hands[0] for n in bar if n['pitches'] and not n['tie']]
-                targets = [n for n in notes if colored[:,n['x']-int(.31*unit):n['x']+int(.31*unit)].sum()>.045*unit**2]
-                if len(words)!=len(targets):
-                    warnings.append(f'第 {page+1} 页第 {len(result)+1} 个小节附近，歌词 {len(words)} 字，候选位置 {len(targets)} 个，请核对')
-                for n,char in zip(targets,words):
-                    n['lyric'] = char
-            else:
-                warnings.append(f'第 {page+1} 页有未读出的彩色歌词')
+        right = [n for bar in hands[0] for n in bar]
+        positions = {id(n): (bar_offset+len(result)+i+1, k+1)
+                     for i, bar in enumerate(hands[0]) for k, n in enumerate(bar)}
+        cells = lyric_cells(image, top, unit, right, bool(any(lyrics)) and height > 8.6*unit)
+        rows.append((positions, cells, [n for n in right if n['pitches']]))
         for i,(rh,lh) in enumerate(zip(*hands)):
             result.append(dict(hands=[rh,lh],page=page,
                 box=[borders[i],top,borders[i+1],bottom]))
+    assign_lines(rows, lyrics, page, warnings)
     return result
 
 
@@ -169,7 +158,7 @@ def parse123(text, page):
         if line.startswith('V:'):
             part = line[2:].strip()
         elif line.startswith('w:') and part==1:
-            for note,char in zip(targets,re.sub(r'\s','',line[2:])):
+            for note,char in zip(targets,clean_line(line[2:])):
                 note['lyric'] = '' if char=='/' else char
         elif not line or line[0]=='%' or ':' in line[:2]:
             continue
@@ -210,13 +199,11 @@ def assemble(paths, texts):
             raise ValueError('图片解码失败')
         mime = 'png' if data.startswith(b'\x89PNG') else 'jpeg'
         pages.append('data:image/'+mime+';base64,'+base64.b64encode(data).decode())
-        lyrics=[re.sub(r'[/\s]','',l) for l in re.findall(r'^w:(.+)',text,re.M)]
-        new = paired(im,lyrics,warnings,i)
+        lyrics=melody_lines(text)
+        new = paired(im,lyrics,warnings,i,len(bars))
         if not new:
             warnings.append(f'第 {i+1} 页未检测到标准双手结构，使用 Dolce 主旋律预览，请核对')
             new=parse123(text,i)
-        elif lyrics:
-            warnings.append(f'第 {i+1} 页剩余歌词需校对：'+''.join(lyrics))
         if not new:
             raise ValueError(f'第 {i+1} 页未识别到音符，请使用清晰的印刷数字简谱')
         bars.extend(new)

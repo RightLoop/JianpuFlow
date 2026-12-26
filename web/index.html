@@ -59,7 +59,10 @@
 <button id="undo" title="撤销 Ctrl+Z">撤销</button><button id="redo" title="重做 Ctrl+Y">重做</button>
 <span class="divider"></span><label>调号 1 = <select id="key"></select></label>
 <label>拍号 <select id="meter"></select></label>
-<button id="bulk">填入歌词</button><div class="space"></div>
+<button id="bulk">填入歌词</button>
+<button id="srt" title="按字幕时间和谱面歌词匹配右手演唱音">导入 SRT</button>
+<input id="subtitleFile" type="file" accept=".srt" hidden>
+<div class="space"></div>
 <button id="prev" title="上一页" aria-label="上一页"></button><select id="page" aria-label="原谱页码"></select><button id="next" title="下一页" aria-label="下一页"></button>
 </div>
 <div class="paper" id="paper"></div>

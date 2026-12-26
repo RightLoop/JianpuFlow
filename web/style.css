@@ -75,6 +75,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:25px;align-items
 .tone i{pointer-events:none;position:absolute;left:-7px;font:14px Arial}.tone em{position:absolute;right:-6px;font-style:normal}
 .under{position:absolute;top:100%;width:100%;border-top:2px solid;left:0}
 .double{border-bottom:2px solid;height:5px}.syl{font-size:15px;color:var(--orange);position:absolute;bottom:2px;line-height:20px}
+.syl{white-space:nowrap}
 .playing .syl{color:#ffdbad}.marker{font-size:10px;position:absolute;top:1px;color:#628a7a}
 aside{padding:18px;position:sticky;top:82px;max-height:calc(100vh - 166px);overflow:auto}
 .asidehead,.field{justify-content:space-between}.asidehead{font-size:15px}
@@ -91,6 +92,25 @@ dialog::backdrop{background:#14282466}dialog h2{font-size:19px;margin-bottom:18p
 #close{float:right;padding:6px}#body>button{display:block;margin:7px 0;width:100%;text-align:left}
 #body p{margin:12px 0;line-height:1.8}textarea{width:100%;height:150px}
 dialog.full{width:min(1120px,96vw)}dialog img{width:100%}
+.srt-settings,.srt-words{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.srt-settings select,.srt-settings input{background:#f1f6f3;color:var(--ink)}
+.srt-settings input{width:95px}
+.subtitles{font-size:14px}
+.srt-list{overflow:auto;max-height:52vh;border-block:1px solid var(--line)}
+.srt-row{display:grid;grid-template-columns:22px 132px 1fr 115px;align-items:center;gap:10px;padding:13px 5px}
+.srt-row+.srt-row{border-top:1px solid var(--faint)}
+.srt-row:hover{background:#f7faf8}
+.srt-info{color:var(--muted);font-size:13px}
+.srt-words span{display:grid;grid-template-columns:auto auto;gap:2px;text-align:center;min-width:18px;overflow-wrap:anywhere}
+.srt-words small{grid-column:1/-1;text-align:center;color:var(--muted)}
+.srt-words del{color:var(--muted);font-size:12px}
+.srt-words .changed{color:var(--ink);font-weight:700;background:#e4f5ec;border-radius:5px;padding:2px 5px}
+.srt-words .missing{color:#ac471c;text-decoration:underline}
+@media(max-width:740px){
+  .srt-row{grid-template-columns:20px 1fr auto;gap:5px}
+  .srt-words{grid-column:2/-1;grid-row:2}
+  .srt-list{max-height:42vh}
+}
 #notice{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#18372f;color:white;padding:13px 22px;border-radius:10px;z-index:9;max-width:90vw}
 .row>*{grid-row:1}
 .dash{align-self:center;text-align:center;cursor:pointer;font:bold 20px Georgia;color:#56645f;transform:translateY(-5px)}

@@ -17,6 +17,10 @@ For a quick preview, open `docs/index.html` from the extracted folder. Click any
 
 For your own scores, drag in PNG or JPG images. Name the pages in reading order. Recognition works best on upright, printed two-hand piano Jianpu with aligned bar lines, a brace and lyrics between the rows. Single-line support is limited. Check repeats, ties, key changes and multiple verses by hand.
 
+## Align lyrics from SRT
+
+Reimport the images to see the printed syllable highlighted in the original score. Choose **导入 SRT** or drop a subtitle file into the score editor. The preview uses the score tempo, printed positions and matching words to estimate timing. You can also set a time offset or align the first syllable to a selected melody note. Review each line before applying changes. Incomplete lines are unchecked by default. The importer works best with single-language Chinese subtitles. Recheck long melismas and repeated sections, then realign any existing recording.
+
 ## Try pitch correction with synthesized notes
 
 Open **人声修音** (Vocal tuning) and click **试听合成示例** (Try synthesized audio). Switch between **原声** (Original) and **修后** (Corrected). The app generates the sound from the melody. The green bars show target pitches, orange tracks the input and blue tracks the corrected output.
