@@ -52,6 +52,8 @@ JianpuFlow converts **Jianpu (numbered musical notation)** images to MIDI and Mu
 
 重新导入原图，点右手音符，右侧“原图对照”会框出对应的歌词。程序按谱行和声部处理段号、空位与延音，整行缺字时会尝试用本地 OCR 补读。旧工程不会自动重识别，建议保留原件。旧环境如果提示缺少 ONNX Runtime，重新运行 `setup.ps1` 即可使用随 Dolce 安装的文字识别模型。
 
+点 **待核对** 打开校对清单，点小节位置跳到对应音符。对照右侧原图，正确就点 **确认无误**，有误就点 **有误，去修改**，改好后点 **确认当前结果**。点 **下一处** 可继续核对。确认后可以撤销或重新核对，改动已确认的音符也会重新提示。保存工程会保留核对进度。拍数和延音错误在修正后自动移除。
+
 在乐谱编辑页点 **导入 SRT** 或拖入一个 `.srt` 文件。默认参考已有歌词、原图字位和时间，利用能对上的句首估计前奏时差与速度差。全程在本机处理。
 
 - 没有谱面歌词时，先检查 BPM。选“按字幕时间”可以手动调整偏移，正数往后移。也可先点第一个演唱音，再选“首字对准选中的右手音”。
@@ -102,7 +104,7 @@ JianpuFlow converts **Jianpu (numbered musical notation)** images to MIDI and Mu
 ## 验证
 
 ```powershell
-node --test tests/test_score.cjs tests/test_vocal.cjs tests/test_matching.cjs tests/test_player.cjs tests/test_subtitles.cjs
+node --test tests/test_score.cjs tests/test_vocal.cjs tests/test_matching.cjs tests/test_player.cjs tests/test_subtitles.cjs tests/test_review.cjs
 .venv\Scripts\python -m unittest discover -s tests -v
 ```
 

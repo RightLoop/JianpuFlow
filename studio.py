@@ -35,7 +35,7 @@ def document(score):
             .replace('/*MATCH*/',read('matching.js'))
             .replace('/*WORKER*/',read('worker.js'))
             .replace('/*CORE*/',read('score.js'))
-            .replace('/*APP*/','\n'.join(read(f) for f in ('subtitles.js','app.js','subtitle-ui.js','vocal.js','ui.js','player.js')))
+            .replace('/*APP*/','\n'.join(read(f) for f in ('subtitles.js','review.js','app.js','subtitle-ui.js','vocal.js','ui.js','player.js')))
             .replace('__PROJECT__',data))
 
 

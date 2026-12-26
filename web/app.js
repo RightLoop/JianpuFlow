@@ -34,6 +34,7 @@ $('export').onclick=()=>{
 };
 function openScore(s) {
   validate(s); stop(); vocal.reset(); score=s; pos=[0,0,0]; page=time=0; undo=[];redo=[];
+  ScoreReview.init(score);
   document.body.classList.add('loaded');
   looping=false;$('loop').classList.remove('on');
   $('vocalTab').disabled=false;
@@ -76,9 +77,11 @@ window.onpaste=e=>{if(!exiting&&!$('modal').open&&e.clipboardData.files.length) 
 const currentRow=()=>score.bars[pos[0]].hands[pos[1]];
 const current=()=>currentRow()[pos[2]];
 const ticksPerSec=()=>score.bpm*PPQ/60;
-function snapshot(){return structuredClone({bars:score.bars,meter:score.meter,bpm:score.bpm,key:score.key,pos,page,time})}
+function snapshot(){return structuredClone({bars:score.bars,reviews:score.reviews,meter:score.meter,bpm:score.bpm,key:score.key,pos,page,time})}
 function change(fn) {
-  stop();undo.push(snapshot()); if(undo.length>50)undo.shift(); redo=[];fn();render();
+  stop();undo.push(snapshot()); if(undo.length>50)undo.shift(); redo=[];
+  const updateReviews=ScoreReview.track(score);
+  fn();updateReviews();render();
 }
 function restore(from,to) {
   if(!from.length)return;
@@ -176,6 +179,7 @@ $('expand').onclick=$('crop').onclick=()=>{
 };
 function editor(){
   const b=score.bars[pos[0]], n=current(), img=new Image();
+  showReview();
   img.onload=()=>{
     if(b!==score.bars[pos[0]]||current()!==n)return;
     const c=$('crop'), [x,y,x2,y2]=b.box||[0,0,img.width,img.height];
@@ -206,8 +210,9 @@ function render(){
   data=timeline(score);time=Math.min(time,data.length);
   $('title').textContent=score.title;
   $('summary').textContent=score.pages.length+' 页原谱　/　'+score.bars.length+' 小节　/　'+data.lyrics.length+' 处歌词';
-  const total=data.issues.length+score.warnings.length;
-  $('check').textContent=total?total+' 处待核对':'查看校对结果';
+  reviews=ScoreReview.groups(score);
+  const total=data.issues.length+reviews.filter(r=>r.state!=='done').length;
+  $('check').textContent=total?total+' 处待核对':reviews.length?'核对完成 · '+reviews.length+' 处':'查看校对结果';
   $('check').classList.toggle('alert',!!total);
   options($('key'),keys.map(k=>[k,k]),keys[tonic(score)]);
   options($('meter'),[...new Set(['4/4','3/4','2/4','6/8',score.meter])].map(k=>[k,k]),score.meter);
@@ -217,19 +222,78 @@ function render(){
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   drawPaper();editor();clock();
 }
-$('check').onclick=()=>{
-  modal('校对清单');
-  if(!score.warnings.length&&!data.issues.length)$('body').textContent='小节拍数相符。音高、歌词和演唱旋律仍需对照原图检查。';
-  for(const message of score.warnings){
-    const match=/^第 \d+ 页第 (\d+) 小节 · 右手第 (\d+) 个音/.exec(message);
-    const i=match?Number(match[1])-1:-1,k=match?Number(match[2])-1:-1;
-    if(score.bars[i]?.hands[0][k])action(message,()=>select([i,0,k],true));
-    else{
-      const p=document.createElement('p');p.textContent=message;$('body').append(p);
-    }
-  }
-  for(const [i,h,msg] of data.issues) action('第 '+(i+1)+' 小节 · '+(h?'左手':'右手')+' · '+msg,()=>select([i,h,0],true));
+let reviews=[];
+const activeReview=()=>pos[1]===0&&reviews.find(r=>r.bar===pos[0]&&r.k===pos[2]);
+function nextReview(){
+  const at=reviews.indexOf(activeReview());
+  return [...reviews.slice(at+1),...reviews.slice(0,at)].find(r=>r.k>=0&&r.state!=='done');
+}
+function visitReview(item){
+  select([item.bar,0,item.k],true);
+  $('review').closest('aside').scrollTop=0;
+  if(matchMedia('(max-width:800px)').matches)$('crop').scrollIntoView({block:'center'});
+}
+function decide(item,state){
+  change(()=>{for(const id of item.ids)score.reviews[id].state=state});
+}
+function showReview(){
+  const item=activeReview();
+  $('review').hidden=!item;
+  if(!item)return;
+  const done=item.state==='done',flagged=item.state==='flagged';
+  $('review').dataset.state=item.state;
+  $('reviewState').textContent=done?'已确认':flagged?'待修改或确认':'请核对这个音';
+  $('reviewReason').textContent=(current().lyric?'“'+current().lyric+'”':'未填歌词')+' · '+item.reasons.join('、');
+  $('reviewNext').hidden=!nextReview();
+  $('acceptReview').textContent=done?'重新核对':flagged?'确认当前结果':'确认无误';
+  $('flagReview').hidden=done;
+  $('flagReview').textContent=flagged?'修改歌词':'有误，去修改';
+}
+$('acceptReview').onclick=()=>{
+  const item=activeReview(),done=item.state==='done';
+  decide(item,done?'pending':'done');
+  if(!done)notify(reviews.every(r=>r.state==='done')?'识别提示已全部确认，请保存工程。':'已确认，可继续核对下一处。');
 };
+$('flagReview').onclick=()=>{
+  const item=activeReview();
+  if(item.state!=='flagged')decide(item,'flagged');
+  $('word').focus();$('word').select();
+};
+$('reviewNext').onclick=()=>visitReview(nextReview());
+function reviewList(){
+  const body=$('body');
+  body.replaceChildren();
+  const completed=reviews.filter(r=>r.state==='done');
+  if(reviews.length){
+    const progress=document.createElement('p');
+    progress.textContent='识别提示已确认 '+completed.length+' / '+reviews.length+' 处。保存工程后会保留核对进度。';
+    body.append(progress);
+  }else if(!data.issues.length)body.textContent='小节拍数相符。音高、歌词和演唱旋律仍需对照原图检查。';
+  for(const item of [...reviews.filter(r=>r.state!=='done'),...completed]){
+    const row=document.createElement('div'),locate=document.createElement('button'),accept=document.createElement('button');
+    row.className='review-row';
+    const done=item.state==='done';
+    const word=score.bars[item.bar]?.hands[0][item.k]?.lyric;
+    const place=item.k>=0?'第 '+(item.bar+1)+' 小节 · 右手第 '+(item.k+1)+' 个音'+(word?'　“'+word+'”':''):
+      item.bar!==null?'第 '+(item.bar+1)+' 小节 · 原音符已删除':'';
+    const title=document.createElement('strong'),detail=document.createElement('small');
+    title.textContent=(done?'已确认　':item.state==='flagged'?'需修改　':'')+place;
+    detail.textContent=item.reasons.join('、');
+    locate.append(title,detail);
+    locate.disabled=item.k<0;
+    locate.onclick=()=>{$('modal').close();visitReview(item)};
+    accept.className='outline';
+    accept.textContent=done?'重新核对':item.state==='flagged'?'确认当前结果':'确认无误';
+    accept.onclick=()=>{decide(item,done?'pending':'done');reviewList()};
+    row.append(locate,accept);body.append(row);
+  }
+  if(data.issues.length){
+    const hint=document.createElement('p');
+    hint.textContent='以下拍数或延音问题会在修正后自动移除。';body.append(hint);
+    for(const [i,h,msg] of data.issues)action('第 '+(i+1)+' 小节 · '+(h?'左手':'右手')+' · '+msg,()=>select([i,h,0],true));
+  }
+}
+$('check').onclick=()=>{modal('校对清单');reviewList()};
 for(const k of ['bpm','key','meter']) $(k).onchange=e=>change(()=>score[k]=k==='bpm'?Math.min(320,Math.max(20,+e.target.value)):e.target.value);
 $('pitches').onchange=e=>{
   const str=e.target.value.trim();

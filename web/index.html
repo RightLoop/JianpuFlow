@@ -70,6 +70,12 @@
 <aside>
 <div class="asidehead"><strong>原图对照</strong><button id="expand">查看整页</button></div>
 <div class="clip"><canvas id="crop"></canvas></div>
+<section id="review" hidden aria-label="核对当前音符">
+  <div class="review-head"><strong id="reviewState"></strong><button id="reviewNext">下一处</button></div>
+  <p id="reviewReason"></p>
+  <div class="review-actions"><button class="green" id="acceptReview">确认无误</button>
+  <button class="outline" id="flagReview">有误，去修改</button></div>
+</section>
 <div class="asidehead"><strong>编辑音符</strong><span id="where"></span></div>
 <div class="field"><label for="pitches">音高</label><span class="dim">空格分隔和弦音</span></div>
 <input id="pitches" placeholder="如 1 3 5 或 0" autocomplete="off">

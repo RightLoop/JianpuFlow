@@ -19,6 +19,8 @@ For your own scores, drag in PNG or JPG images. Name the pages in reading order.
 
 ## Align lyrics from SRT
 
+Click **待核对** to review recognition warnings. Select a location, compare the note against the source, and choose **确认无误** to accept it or **有误，去修改** to correct it. Save the project to retain review progress. Editing a confirmed note reopens its review.
+
 Reimport the images to see the printed syllable highlighted in the original score. Choose **导入 SRT** or drop a subtitle file into the score editor. The preview uses the score tempo, printed positions and matching words to estimate timing. You can also set a time offset or align the first syllable to a selected melody note. Review each line before applying changes. Incomplete lines are unchecked by default. The importer works best with single-language Chinese subtitles. Recheck long melismas and repeated sections, then realign any existing recording.
 
 ## Try pitch correction with synthesized notes

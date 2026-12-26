@@ -50,6 +50,19 @@ main,#tuner{width:94%;max-width:1580px;margin:26px auto 0}
 main{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:25px;align-items:start;padding-bottom:105px}
 .headline{min-height:64px;margin:0 0 20px}h1{font-size:25px;letter-spacing:-.02em;overflow-wrap:anywhere}#summary{margin-top:6px}
 #check{color:var(--muted);font-size:13px}#check.alert{color:#9e4919;background:#fcebdc}
+.review-row,.review-head,.review-actions{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.review-row{border-top:1px solid var(--faint);padding:10px 0;font-size:13px}
+.review-row button:first-child{flex:1;display:block;text-align:left;line-height:1.5;padding:8px;white-space:normal}
+.review-row button:disabled{opacity:1;cursor:default}
+.review-row small{color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.review-row .outline,#reviewNext{color:var(--ink);font-weight:600;white-space:nowrap}
+#review{margin:-8px 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:13px}
+#reviewState{color:#9e4919}
+#review[data-state=done] #reviewState{color:var(--ink)}
+#reviewReason{color:var(--muted);margin:4px 0 10px;line-height:1.5}
+#reviewNext{padding:4px 8px}
+.review-actions button{flex:1;font-size:13px;padding:8px 4px}
+#review[data-state=done] #acceptReview{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .tools{gap:3px;flex-wrap:wrap;padding:10px 14px;background:white;border:1px solid var(--faint);border-bottom:none;border-radius:12px 12px 0 0}
 .tools button,.tools select{padding:6px 9px;font-size:13px}
 .tools label{font-size:13px;padding-left:8px;color:var(--muted)}
