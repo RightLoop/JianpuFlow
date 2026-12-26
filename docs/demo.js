@@ -68,6 +68,7 @@ function update(){
   display();frame=requestAnimationFrame(update);
 }
 function play(position){
+  stopTake();
   stop(position);
   try{
     context??=new AudioContext();
@@ -98,6 +99,62 @@ controls.forEach(b=>b.onclick=()=>bus?stop(context.currentTime-epoch):play(elaps
 $('#rewind').onclick=()=>stop(0);
 window.addEventListener('pagehide',()=>stop(0));
 transport();
+
+// The two clips share the playback position of each lyric in the score.
+const takeButtons=document.querySelectorAll('[data-take]');
+const phraseLength=beat*8;
+const words=notes.filter(n=>n.at<phraseLength).map(note=>{
+  const label=document.createElement('span');
+  label.textContent=note.button.querySelector('span').textContent;
+  label.style.width=100*note.length/phraseLength+'%';
+  $('#syllables').append(label);
+  return {...note,label};
+});
+let take,progressFrame;
+function showTake(){
+  const t=take.currentTime;
+  $('#cursor').style.left=Math.min(100,100*t/phraseLength)+'%';
+  words.forEach(({at,length,label})=>label.classList.toggle('singing',t>=at&&t<at+length));
+  progressFrame=requestAnimationFrame(showTake);
+}
+function stopTake(){
+  if(!take)return;
+  cancelAnimationFrame(progressFrame);
+  take.pause();
+  take.currentTime=0;
+  take=null;
+  $('#cursor').hidden=true;
+  words.forEach(({label})=>label.classList.remove('singing'));
+  takeButtons.forEach(button=>{
+    button.setAttribute('aria-pressed','false');
+    button.querySelector('use').setAttribute('href','#play');
+  });
+}
+for(const button of takeButtons){
+  const clip=$('#'+button.dataset.take);
+  clip.onended=()=>{if(take===clip)stopTake()};
+  button.onclick=async()=>{
+    const playing=take===clip;
+    stopTake();
+    if(playing)return;
+    if(bus)stop(context.currentTime-epoch);
+    $('#take-error').textContent='';
+    take=clip;
+    button.setAttribute('aria-pressed','true');
+    button.querySelector('use').setAttribute('href','#stop');
+    try{
+      await clip.play();
+      if(take!==clip)return;
+      $('#cursor').hidden=false;
+      showTake();
+    }catch(error){
+      if(take!==clip||error.name==='AbortError')return;
+      stopTake();
+      $('#take-error').textContent='无法播放，请检查示例音频是否完整，或在工作室里试听。';
+    }
+  };
+}
+window.addEventListener('pagehide',stopTake);
 
 const toggle=$('#toggle');
 toggle.onclick=()=>toggle.ariaExpanded=String(toggle.ariaExpanded!=='true');

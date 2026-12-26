@@ -9,6 +9,8 @@ __pycache__/
 *.mid
 *.musicxml
 *.wav
+!/docs/paper-kite-before.wav
+!/docs/paper-kite-after.wav
 *.mp3
 *.m4a
 *.flac
