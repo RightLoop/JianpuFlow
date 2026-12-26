@@ -72,3 +72,11 @@ test('separated phrase anchors recover both an offset and clock drift',()=>{
   st.apply(plan.rows);
   assert.equal(notes[61].lyric,'空');
 });
+
+test('SRT errors count source blocks, including skipped symbol-only cues',()=>{
+  const bad=(...blocks)=>st.parse(blocks.join('\n\n'));
+  const symbol='1\n00:00:00,000 --> 00:00:01,000\n♪';
+  assert.throws(()=>bad(symbol,'2\nbad\n示例'),/第 2 段/);
+  assert.throws(()=>bad(symbol,'00:00:01,000 --> 00:00:02,000\n歌','bad\n示例'),/第 3 段/);
+  assert.throws(()=>bad(symbol,'9\n00:00:01,000 --> 00:00:02,000\n歌','7\nbad\n示例'),/第 3 段/);
+});
