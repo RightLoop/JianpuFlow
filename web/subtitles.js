@@ -17,11 +17,11 @@ const Subtitles=(()=>{
       return +m[1]*3600 + +m[2]*60 + +m[3] + Number('0.'+m[4]);
     }
     const cues=[];
-    for(const block of text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim().split(/\n[ \t]*\n+/)){
+    for(const [index,block] of text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim().split(/\n[ \t]*\n+/).entries()){
       const rows=block.trim().split('\n');
       if(/^\d+$/.test(rows[0].trim()))rows.shift();
       const m=rows.shift()?.trim().match(/^(\S+)\s*-->\s*(\S+)(?:\s+.*)?$/);
-      if(!m||rows.some(r=>r.includes('-->')))throw Error('无法读取第 '+(cues.length+1)+' 段字幕，请检查 SRT 的时间行和空行。');
+      if(!m||rows.some(r=>r.includes('-->')))throw Error('无法读取第 '+(index+1)+' 段字幕，请检查 SRT 的时间行和空行。');
       const start=seconds(m[1]),end=seconds(m[2]);
       if(end<=start)throw Error('字幕结束时间必须晚于开始时间。');
       const line=rows.join(' ').replace(/<[^>]*>|\{\\[^}]*\}|&(?:nbsp|amp|lt|gt|quot);/gi,'').trim();

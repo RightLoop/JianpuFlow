@@ -16,6 +16,13 @@ test('subtitle encoding, multiline, punctuation, tags and timestamp validation',
   assert.throws(()=>cue('♪','05','06'),/没有/);
 });
 
+test('malformed block errors count skipped symbol-only blocks and missing cue numbers',()=>{
+  const bad='00:00:00,000 --> 00:00:01,000\n♪\n\nbad\n示例';
+  assert.throws(()=>st.parse(bad),/第 2 段/);
+  assert.throws(()=>st.parse('1\n00:00:00,000 --> 00:00:01,000\n♪\n\n5\nbad\n示例'),/第 2 段/);
+  assert.throws(()=>st.parse('bad\n示例'),/第 1 段/);
+});
+
 test('time mode skips a rest, unvoiced note, tie and the left hand',()=>{
   const notes=[note('前'),note('',{pitches:[]}),note('',{voice:-1}),note(),note('',{tie:true}),note()];
   const positions=slots(notes);
