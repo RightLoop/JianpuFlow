@@ -17,7 +17,7 @@ const Subtitles=(()=>{
       return +m[1]*3600 + +m[2]*60 + +m[3] + Number('0.'+m[4]);
     }
     const cues=[];
-    for(const [index,block] of text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim().split(/\n[ \t]*\n+/).entries()){
+    for(const [index,block] of text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim().split(/\n(?:[ \t]*\n)+/).entries()){
       const rows=block.trim().split('\n');
       if(/^\d+$/.test(rows[0].trim()))rows.shift();
       const m=rows.shift()?.trim().match(/^(\S+)\s*-->\s*(\S+)(?:\s+.*)?$/);

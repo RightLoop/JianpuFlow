@@ -23,6 +23,20 @@ test('malformed block errors count skipped symbol-only blocks and missing cue nu
   assert.throws(()=>st.parse('bad\n示例'),/第 1 段/);
 });
 
+test('repeated spaces and tabs in SRT separators do not create empty blocks',()=>{
+  const symbol='1\n00:00:00,000 --> 00:00:01,000\n♪';
+  const text='2\n00:00:01,000 --> 00:00:02,000\n示例\n第二行';
+  const bad='3\nbad\n示例';
+  const expected=[{start:1,end:2,line:'示例 第二行',words:['示','例','第','二','行']}];
+  for(const separator of ['\n \n \n \n','\n\t\n\t\n\t\n','\n \t\n\t \n  \n','\n\n \n\t\n']){
+    for(const eol of ['\n','\r\n']){
+      const input=symbol+separator+text;
+      assert.deepEqual(st.parse(input.replace(/\n/g,eol)),expected);
+      assert.throws(()=>st.parse((input+'\n\n'+bad).replace(/\n/g,eol)),/第 3 段/);
+    }
+  }
+});
+
 test('time mode skips a rest, unvoiced note, tie and the left hand',()=>{
   const notes=[note('前'),note('',{pitches:[]}),note('',{voice:-1}),note(),note('',{tie:true}),note()];
   const positions=slots(notes);
