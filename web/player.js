@@ -77,13 +77,19 @@ function play(basic=false){
   }
   lastMark=null;step();
 }
+function setLooping(enabled){
+  looping=enabled;
+  const button=$('loop');
+  button.classList.toggle('on',enabled);
+  button.setAttribute('aria-pressed',String(enabled));
+}
 $('play').onclick=play;
 $('reset').onclick=()=>{
-  looping=false;$('loop').classList.remove('on');
+  setLooping(false);
   select([0,0,0],true);
 };
 $('mode').onchange=()=>{if(playing){stop();play()}};
-$('loop').onclick=()=>{stop();looping=!looping;$('loop').classList.toggle('on',looping)};
+$('loop').onclick=()=>{stop();setLooping(!looping)};
 $('progress').oninput=e=>{stop();time=+e.target.value;clock()};
 $('progress').onchange=()=>{
   const i=Math.min(score.bars.length-1,Math.floor(time/barTicks(score)));
