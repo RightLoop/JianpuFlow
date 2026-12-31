@@ -38,7 +38,7 @@ function openScore(s) {
   ScoreReview.init(score);
   piano.open(score);
   document.body.classList.add('loaded');
-  looping=false;$('loop').classList.remove('on');
+  setLooping(false);
   $('vocalTab').disabled=false;
   $('export').disabled=$('save').disabled=false;
   $('empty').hidden=true; document.querySelector('main').hidden=document.querySelector('footer').hidden=false;

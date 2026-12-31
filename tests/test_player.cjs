@@ -26,9 +26,23 @@ test('after vocal playback, start at note four and restart across three rests',(
   vm.runInNewContext(fs.readFileSync(require.resolve('../web/player.js'),'utf8'),env);
   $('play').onclick();
   assert.equal(played.length,1);
-  $('loop').onclick();
+  const loop=$('loop');
+  let visible=false, pressed;
+  loop.classList.toggle=(name,enabled)=>{if(name==='on')visible=enabled};
+  loop.setAttribute=(name,value)=>{if(name==='aria-pressed')pressed=value};
+  function checkLoop(enabled){
+    assert.equal(env.looping,enabled);
+    assert.equal(visible,enabled);
+    assert.equal(pressed,String(enabled));
+  }
+  loop.onclick();
+  checkLoop(true);
+  loop.onclick();
+  checkLoop(false);
+  loop.onclick();
+  checkLoop(true);
   $('reset').onclick();
-  assert.equal(env.looping,false);
+  checkLoop(false);
   assert.equal($('progress').value,0);
   $('play').onclick();
   assert.equal(played.length,1);
