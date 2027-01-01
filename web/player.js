@@ -97,7 +97,10 @@ window.onkeydown=e=>{
   }
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)play()}
   else if(e.ctrlKey&&['z','y'].includes(e.key)){e.preventDefault();$(e.key==='z'?'undo':'redo').click()}
-  else if(/^[0-7]$/.test(e.key)&&current()){$('pitches').value=e.key;$('pitches').dispatchEvent(new Event('change'))}
+  else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[0-7]$/.test(e.key)&&current()){
+    $('pitches').value=e.key;
+    $('pitches').dispatchEvent(new Event('change'));
+  }
 };
 const initial=JSON.parse($('data').textContent);
 if(initial)openScore(initial);
