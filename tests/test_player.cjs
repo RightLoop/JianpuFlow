@@ -40,3 +40,26 @@ test('after vocal playback, start at note four and restart across three rests',(
   assert.equal(played.length,3);
   assert.deepEqual(scrolls,['instant','instant','instant']);
 });
+
+test('browser shortcuts with digits leave the selected pitch alone',()=>{
+  const elements={},changes=[];
+  const $=id=>elements[id]??={};
+  $('data').textContent='null';
+  $('tuner').hidden=true;
+  $('pitches').value='4';
+  $('pitches').dispatchEvent=e=>{if(e.type==='change')changes.push($('pitches').value)};
+  const env={$,window:{},Event,exiting:false,score:{},current:()=>({})};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../web/player.js'),'utf8'),env);
+  const press=(key,mods={})=>env.window.onkeydown({key,target:{tagName:'BODY'},...mods});
+
+  press('0',{ctrlKey:true});
+  press('1',{metaKey:true});
+  press('2',{altKey:true});
+  assert.equal($('pitches').value,'4');
+  assert.deepEqual(changes,[]);
+
+  press('0');
+  press('3');
+  press('7',{shiftKey:true}); // Some keyboard layouts need Shift for digits.
+  assert.deepEqual(changes,['0','3','7']);
+});
